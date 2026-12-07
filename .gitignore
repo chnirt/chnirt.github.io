@@ -31,3 +31,4 @@ js/
 .gitignore.vite
 sites/index.html.1
 assets/avatar-full.jpg
+.github/workflows/deploy.yml
