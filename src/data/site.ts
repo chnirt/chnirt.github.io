@@ -63,45 +63,44 @@ export const experience = [
 export const testimonials = [
   {
     quote:
-      'References available on request — happy to intro past teammates from Groove delivery.',
-    who: 'Reference',
-    role: 'Available on request',
-    avatar: 'https://avatars.githubusercontent.com/u/35022967?v=4',
+      'Chin set a clear bar for React Native on Moorr — solid architecture, release discipline, and mentoring that helped the mobile squad ship faster without cutting quality.',
+    who: 'Son Tran',
+    role: 'React Native Developer at Groove Technology',
+    href: 'https://www.linkedin.com/in/tdson2112/',
+    avatar: '/testimonials/son.jpg',
+    coreImageId: 'ZtmCbG5FTHPU9tuAYiNTafw5Nw',
   },
   {
-    quote: 'Open to sharing architecture walkthroughs for Moorr, Market Plus, and Xsights on a call.',
-    who: 'Reference',
-    role: 'Available on request',
-    avatar: 'https://avatars.githubusercontent.com/u/35022967?v=4',
+    quote:
+      'Across web delivery at Groove, Chin owned the hard frontend problems and kept React/Next.js work moving. Cross-team handoffs with him were always clear and low-drama.',
+    who: 'Khoa Le',
+    role: 'Senior Full-stack Developer at Groove Technology',
+    href: 'https://www.linkedin.com/in/lnanhkhoa/',
+    avatar: '/testimonials/khoa.jpg',
+    coreImageId: '04HQrYBnxisyNool48jtnDpfw',
   },
   {
-    quote: 'Public NestJS references on github.com/chnirt — GraphQL 1.3k★ and REST 267★.',
-    who: 'Reference',
-    role: 'Available on request',
-    avatar: 'https://avatars.githubusercontent.com/u/35022967?v=4',
+    quote:
+      'Chin led by example on our React Native projects — clean architecture, strong CI/CD habits, and always ready to unblock teammates when production got noisy.',
+    who: 'Lộc Lê',
+    role: 'Mobile Developer at Groove Technology',
+    href: 'https://www.linkedin.com/in/lnqdloc/',
+    avatar: '/testimonials/loc.jpg',
+    coreImageId: '2XcFKHX9fM5KzXFZEk0ozsTZFA',
   },
 ] as const
 
-/** STACK ticker — icons in assets/stack/, links match each tech. */
+/** STACK — curated flagship skills (fits Core row; no restless marquee). */
 export const stack = [
   { label: 'TypeScript', icon: 'typescript', href: 'https://www.typescriptlang.org/' },
-  { label: 'JavaScript', icon: 'javascript', href: 'https://developer.mozilla.org/en-US/docs/Web/JavaScript' },
   { label: 'React', icon: 'react', href: 'https://react.dev/' },
   { label: 'Expo', icon: 'expo', href: 'https://expo.dev/' },
   { label: 'Next.js', icon: 'nextjs', href: 'https://nextjs.org/' },
-  { label: 'Redux', icon: 'redux', href: 'https://redux.js.org/' },
   { label: 'Node.js', icon: 'nodejs', href: 'https://nodejs.org/' },
   { label: 'NestJS', icon: 'nestjs', href: 'https://nestjs.com/' },
   { label: 'GraphQL', icon: 'graphql', href: 'https://graphql.org/' },
   { label: 'PostgreSQL', icon: 'postgresql', href: 'https://www.postgresql.org/' },
-  { label: 'MongoDB', icon: 'mongodb', href: 'https://www.mongodb.com/' },
-  { label: 'Firebase', icon: 'firebase', href: 'https://firebase.google.com/' },
-  { label: 'Docker', icon: 'docker', href: 'https://www.docker.com/' },
-  { label: 'AWS', icon: 'aws', href: 'https://aws.amazon.com/' },
   { label: 'Vercel', icon: 'vercel', href: 'https://vercel.com/' },
-  { label: 'Tailwind CSS', icon: 'tailwindcss', href: 'https://tailwindcss.com/' },
-  { label: 'Stripe', icon: 'stripe', href: 'https://stripe.com/' },
-  { label: 'Sentry', icon: 'sentry', href: 'https://sentry.io/' },
   { label: 'GitHub', icon: 'github', href: 'https://github.com/chnirt' },
 ] as const
 

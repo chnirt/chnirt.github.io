@@ -7,7 +7,7 @@
     "favicons": "node scripts/fetch-favicons.mjs",
     "patch": "node --experimental-strip-types --no-warnings scripts/patch-from-site.ts",
     "dev": "vite --host 127.0.0.1 --port 5200",
-    "build": "npm run patch && rm -rf dist && mkdir -p dist/work && cp patched/index.html dist/index.html && cp assets/avatar.jpg dist/avatar.jpg && cp -R assets/work/. dist/work/ && (cp patched/robots.txt dist/robots.txt 2>/dev/null || true)",
+    "build": "npm run patch && rm -rf dist && mkdir -p dist/work dist/testimonials && cp patched/index.html dist/index.html && cp assets/avatar.jpg dist/avatar.jpg && cp -R assets/work/. dist/work/ && cp -R assets/testimonials/. dist/testimonials/ && (cp patched/robots.txt dist/robots.txt 2>/dev/null || true)",
     "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
     "deploy": "npm run build && gh-pages -d dist",
     "sites": "python3 -m http.server 5180 --bind 127.0.0.1 --directory sites"
@@ -23,6 +23,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "gh-pages": "^6.3.0",
     "oxlint": "^1.94.0",
+    "playwright": "^1.49.1",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

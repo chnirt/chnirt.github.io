@@ -187,7 +187,8 @@ for (const [id, src, bg] of companyMarks) {
     .join(img)
 }
 
-// STACK: rebuild marquee lists + desktop "Stack Logos" row (Core hides ticker on desktop).
+
+// STACK: curated static row (desktop + mobile ticker slots).
 {
   const items = stack
     .map((item) => {
@@ -195,8 +196,8 @@ for (const [id, src, bg] of companyMarks) {
       return `<li style="width:40px;height:40px;flex-shrink:0"><a href="${item.href}" target="_blank" rel="noopener noreferrer" title="${esc(item.label)}" aria-label="${esc(item.label)}" style="display:block;width:40px;height:40px"><img src="${src}" alt="${esc(item.label)}" width="40" height="40" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:4px;box-sizing:border-box"/></a></li>`
     })
     .join('')
-  const ul = `<ul data-site-stack="1" style="display:flex;width:max-content;height:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:24px;position:relative;flex-direction:row">${items}</ul>`
-  const desktopRow = `<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos" data-site-stack-desktop="1"><div style="display:flex;width:100%;height:40px;overflow:hidden;-webkit-mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 7.5%, rgba(0,0,0,1) 92.5%, rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 7.5%, rgba(0,0,0,1) 92.5%, rgba(0,0,0,0) 100%)"><div style="display:flex;width:max-content">${ul}${ul}</div></div></div>`
+  const ul = `<ul data-site-stack="1">${items}</ul>`
+  const desktopRow = `<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos" data-site-stack-desktop="1">${ul}</div>`
   const stackSec = html.match(/id="stack"[\s\S]*?id="ventures"/)
   if (stackSec) {
     let sec = stackSec[0]
@@ -230,6 +231,40 @@ for (const [from, to] of textPairs) {
     i += 1
     return i <= 2 ? exp0.when : exp1.when
   })
+}
+
+// Wire testimonial names to LinkedIn profiles (e.g. Lộc Lê → lnqdloc).
+for (const t of testimonials) {
+  if (!('href' in t) || !t.href) continue
+  const who = esc(t.who)
+  const href = t.href.replaceAll('&', '&amp;')
+  html = html.split(`>${who}</p>`).join(
+    `><a href="${href}" target="_blank" rel="noopener noreferrer">${who}</a></p>`,
+  )
+}
+
+// Testimonials are all Groove — after textPairs (Omega→Viet Money, Theta→UrbanOS).
+{
+  const start = html.indexOf('id="testimonials"')
+  const end = html.indexOf('id="stack"', start)
+  if (start >= 0 && end > start) {
+    let sec = html.slice(start, end)
+    const grooveImg = `<img src="${faviconDataUri(profile.company.favicon)}" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:#111111;display:block"/>`
+    sec = sec.replace(
+      /<img src="data:image\/png;base64,[^"]+" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:[^"]+;display:block"\/>/g,
+      grooveImg,
+    )
+    sec = sec.replaceAll('data-framer-name="Viet Money"', 'data-framer-name="Groove"')
+    sec = sec.replaceAll('data-framer-name="UrbanOS"', 'data-framer-name="Groove"')
+    sec = sec.replaceAll('framer-v-5ucl3x', 'framer-v-l3nw4z')
+    sec = sec.replaceAll('framer-v-9fype', 'framer-v-l3nw4z')
+    // Strip Framer text fade masks — hard clip only (no gradient fade)
+    sec = sec.replace(
+      /(-webkit-)?mask:linear-gradient\(270deg,[\s\S]*?\)\s*add;?/g,
+      (_m, webkit) => `${webkit || ''}mask:none;`,
+    )
+    html = html.slice(0, start) + sec + html.slice(end)
+  }
 }
 
 // Disable Framer client hydration — it reverts SSR content to the Jacob demo
@@ -269,39 +304,132 @@ a[title*="Create a free website with Framer"] {
   opacity: 1 !important;
   transform: none !important;
 }
-@keyframes site-stack-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
-}
-@keyframes site-stack-marquee-half {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 #stack section {
   opacity: 1 !important;
 }
-#stack section ul[data-site-stack="1"] {
-  width: max-content !important;
-  max-width: none !important;
-  flex-shrink: 0 !important;
-  will-change: transform;
-  animation: site-stack-marquee 45s linear infinite;
+#stack ul[data-site-stack="1"] {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: none !important;
+  transform: none !important;
 }
 #stack [data-site-stack-desktop="1"] {
   display: flex !important;
   align-items: center;
+  justify-content: center;
   width: 100%;
   min-height: 40px;
 }
-#stack [data-site-stack-desktop="1"] ul[data-site-stack="1"] {
-  animation: none;
-}
-#stack [data-site-stack-desktop="1"] > div > div {
-  animation: site-stack-marquee-half 45s linear infinite;
-  will-change: transform;
-}
 #stack [data-site-stack="1"] a:hover img {
   opacity: 0.75;
+}
+#testimonials .framer-VOJNL {
+  gap: 10px !important;
+}
+/* Width driven by JS spring (expand/collapse) — no CSS width transition fight */
+#testimonials .framer-VOJNL [class*="-container"] {
+  flex: 0 0 auto !important;
+  overflow: hidden;
+  will-change: width;
+  border-radius: 16px;
+}
+/* Card follows container width → inactive gets real right border; content stays 390 layout */
+#testimonials .framer-9Ad2P {
+  cursor: pointer !important;
+  transition: filter 0.45s ease, opacity 0.45s ease, width 0.01s linear;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: none !important;
+  height: 256px !important;
+  overflow: hidden !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 0 1px rgba(23, 23, 23, 0.08) !important;
+}
+/* Keep quote/footer at Core metrics so text doesn’t reflow while collapsing */
+#testimonials .framer-9Ad2P .framer-1k0dy1l,
+#testimonials .framer-9Ad2P [data-framer-name="Text"],
+#testimonials .framer-9Ad2P .framer-el9tiw {
+  width: 358px !important;
+  max-width: 358px !important;
+  right: unset !important;
+}
+/* Match Core: Active stays full + sharp; Inactive keeps quote peek, just dimmed */
+#testimonials .framer-9Ad2P[data-framer-name="Active"] {
+  filter: grayscale(0) !important;
+  -webkit-filter: grayscale(0) !important;
+  opacity: 1 !important;
+}
+#testimonials .framer-9Ad2P[data-framer-name="Inactive"] {
+  filter: grayscale(1) !important;
+  -webkit-filter: grayscale(1) !important;
+  opacity: 0.4 !important;
+}
+#testimonials .framer-9Ad2P[data-framer-name="Inactive"] img {
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+#testimonials .framer-9Ad2P[data-framer-name="Inactive"]:hover {
+  opacity: 0.7 !important;
+  filter: grayscale(0.35) !important;
+  -webkit-filter: grayscale(0.35) !important;
+}
+/* No text fade mask — hard clip via overflow like Core’s hydrated look */
+#testimonials .framer-9Ad2P .framer-1k0dy1l,
+#testimonials .framer-9Ad2P [data-framer-name="Text"],
+#testimonials .framer-9Ad2P .framer-el9tiw,
+#testimonials .framer-9Ad2P .framer-text {
+  mask: none !important;
+  -webkit-mask: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+#testimonials .framer-9Ad2P[data-framer-name="Active"] .framer-1k0dy1l,
+#testimonials .framer-9Ad2P[data-framer-name="Active"] .framer-1k0dy1l *,
+#testimonials .framer-9Ad2P[data-framer-name="Active"] [data-framer-name="Text"],
+#testimonials .framer-9Ad2P[data-framer-name="Active"] [data-framer-name="Text"] *,
+#testimonials .framer-9Ad2P[data-framer-name="Active"] .framer-el9tiw,
+#testimonials .framer-9Ad2P[data-framer-name="Active"] .framer-text {
+  color: #121212 !important;
+  -webkit-text-fill-color: #121212 !important;
+  --framer-text-color: #121212 !important;
+  --extracted-r6o4lv: #121212 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  line-height: 1.45 !important;
+}
+#testimonials .framer-9Ad2P[data-framer-name="Inactive"] .framer-1k0dy1l,
+#testimonials .framer-9Ad2P[data-framer-name="Inactive"] [data-framer-name="Text"] {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #testimonials .framer-VOJNL [class*="-container"],
+  #testimonials .framer-9Ad2P,
+  #testimonials .framer-9Ad2P [data-framer-name],
+  #testimonials .framer-9Ad2P .framer-1k0dy1l {
+    transition: none !important;
+  }
+}
+#intro .framer-1h93sn8,
+#intro .framer-1h93sn8 [data-framer-background-image-wrapper],
+#intro .framer-1h93sn8 img {
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+#intro .framer-1h93sn8 img {
+  width: 100% !important;
+  height: 100% !important;
 }
 [data-framer-name="Work Image"] {
   aspect-ratio: 1.20968 / 1 !important;
@@ -314,6 +442,11 @@ a[title*="Create a free website with Framer"] {
   width: 100% !important;
   height: 100% !important;
   object-fit: cover;
+}
+/* Tall work shots — pin to top so the UI chrome stays visible */
+img[src*="/work/cya-dist.png"],
+img[src*="/work/chinchinbooth.png"] {
+  object-position: top center !important;
 }
 [data-framer-name="Work Image"] > div,
 [data-framer-name="Interactive"] .framer-13wibe0 {
@@ -390,6 +523,147 @@ const clickScript = `<script data-site-links="1">
       chip.style.cursor = 'pointer';
       chip.addEventListener('click', (e) => { e.preventDefault(); open(href); });
     }
+    // Testimonials: expand/collapse spring (one opens, others collapse) — Core clip peek.
+    const people = ${JSON.stringify(
+      testimonials.map((t) => ({
+        who: t.who,
+        href: 'href' in t ? t.href : undefined,
+      })),
+    )};
+    const root = document.querySelector('#testimonials');
+    const desk = root?.querySelector('.framer-VOJNL');
+    if (desk && people.length) {
+      const variantByIndex = ['framer-v-311d0r', 'framer-v-al7ou6', 'framer-v-13tkpik'];
+      const wrapSel = ['.framer-d4gtek-container', '.framer-1u8eek6-container', '.framer-1pqs5dv-container'];
+      const wraps = wrapSel.map((sel) => desk.querySelector(sel)).filter(Boolean);
+      const cards = wraps.map((w) => w.querySelector('.framer-9Ad2P')).filter(Boolean);
+      let current = Math.max(0, cards.findIndex((c) => c.getAttribute('data-framer-name') === 'Active'));
+      const activeW = 390;
+      const gap = 10;
+      let raf = 0;
+      const motion = wraps.map((wrap) => ({
+        x: wrap.getBoundingClientRect().width || activeW,
+        v: 0,
+      }));
+
+      const layoutWidths = (index) => {
+        const n = wraps.length;
+        const total = desk.clientWidth || 608;
+        const inactiveW = Math.max(64, (total - activeW - gap * (n - 1)) / Math.max(1, n - 1));
+        return wraps.map((_, i) => (i === index ? activeW : inactiveW));
+      };
+
+      const applyWidths = (widths) => {
+        wraps.forEach((wrap, i) => {
+          const w = Math.max(0, widths[i]);
+          wrap.style.flex = '0 0 auto';
+          wrap.style.width = w + 'px';
+          wrap.style.minWidth = w + 'px';
+          wrap.style.maxWidth = w + 'px';
+        });
+      };
+
+      const paintCards = (index) => {
+        cards.forEach((card, i) => {
+          const on = i === index;
+          const person = people[i];
+          card.setAttribute('data-framer-name', on ? 'Active' : 'Inactive');
+          card.classList.toggle('framer-v-1t7h6vn', on);
+          card.classList.toggle('framer-v-etlxe2', !on);
+          card.style.filter = on ? 'grayscale(0)' : 'grayscale(1)';
+          card.style.webkitFilter = on ? 'grayscale(0)' : 'grayscale(1)';
+          card.style.opacity = on ? '1' : '0.4';
+          card.style.cursor = 'pointer';
+          card.title = on
+            ? (person?.href ? 'Open LinkedIn — ' + (person.who || '') : person?.who || '')
+            : 'Show ' + (person?.who || 'testimonial');
+          card.querySelectorAll('.framer-1k0dy1l, [data-framer-name="Text"], [data-framer-name="Name + Role"], [data-framer-name="Name"], [data-framer-name="Role"], .framer-el9tiw, .framer-text, p').forEach((node) => {
+            if (!(node instanceof HTMLElement)) return;
+            node.style.setProperty('visibility', 'visible', 'important');
+            node.style.setProperty('opacity', '1', 'important');
+            node.style.setProperty('mask', 'none', 'important');
+            node.style.setProperty('-webkit-mask', 'none', 'important');
+            if (on) {
+              node.style.setProperty('color', '#121212', 'important');
+              node.style.setProperty('-webkit-text-fill-color', '#121212', 'important');
+              node.style.setProperty('--framer-text-color', '#121212');
+              node.style.setProperty('--extracted-r6o4lv', '#121212');
+              node.style.setProperty('filter', 'none', 'important');
+            }
+          });
+        });
+      };
+
+      const springTo = (targets) => {
+        cancelAnimationFrame(raf);
+        const stiffness = 140;
+        const damping = 22;
+        const dt = 1 / 60;
+        const tick = () => {
+          let settled = true;
+          const widths = motion.map((m, i) => {
+            const dest = targets[i];
+            const force = -stiffness * (m.x - dest) - damping * m.v;
+            m.v += force * dt;
+            m.x += m.v * dt;
+            if (Math.abs(m.x - dest) > 0.4 || Math.abs(m.v) > 0.4) settled = false;
+            return m.x;
+          });
+          applyWidths(widths);
+          if (settled) {
+            motion.forEach((m, i) => { m.x = targets[i]; m.v = 0; });
+            applyWidths(targets);
+            raf = 0;
+            return;
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      };
+
+      const setActive = (index, animate = true) => {
+        if (index < 0 || index >= wraps.length) return;
+        current = index;
+        for (const v of variantByIndex) desk.classList.remove(v);
+        desk.classList.add(variantByIndex[index] || variantByIndex[0]);
+        desk.setAttribute('data-framer-name', '#' + (index + 1));
+        const widths = layoutWidths(index);
+        paintCards(index);
+        if (!animate) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          motion.forEach((m, i) => { m.x = widths[i]; m.v = 0; });
+          applyWidths(widths);
+          return;
+        }
+        springTo(widths);
+      };
+
+      cards.forEach((card, i) => {
+        card.addEventListener('click', (e) => {
+          const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
+          if (link) {
+            e.stopPropagation();
+            open(link.href);
+            e.preventDefault();
+            return;
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          if (i === current) {
+            if (people[i]?.href) open(people[i].href);
+            return;
+          }
+          setActive(i, true);
+        });
+      });
+      setActive(current >= 0 ? current : 0, false);
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => setActive(current, false), 120);
+      });
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
@@ -412,6 +686,37 @@ for (const project of projects) {
   )
 }
 
+// Testimonials avatars (png/jpg ids from Core).
+for (const item of testimonials) {
+  if (!('coreImageId' in item) || !item.coreImageId) continue
+  html = html.replace(
+    new RegExp(
+      `https://framerusercontent\\.com/images/${item.coreImageId}\\.(?:png|jpg)[^"'\\s]*`,
+      'g',
+    ),
+    item.avatar,
+  )
+}
+
+// Intro avatar: drop Framer resize query params + fix object-fit for the squircle mask.
+html = html.replace(/\/avatar\.jpg\?[^"'\s]+/g, '/avatar.jpg')
+html = html.replace(
+  /(src="\/avatar\.jpg"[\s\S]*?style="[^"]*?)object-position:center;object-fit:fill/g,
+  '$1object-fit:cover;object-position:center center',
+)
+
+// Tall work shots — keep the top of the UI in frame.
+html = html.replace(
+  /(src="\/work\/(?:cya-dist|chinchinbooth)\.png"[\s\S]*?style="[^"]*?)object-position:center(?: center)?/g,
+  '$1object-position:top center',
+)
+
+// Testimonial quotes: replace Core muted gray token with solid near-black.
+html = html.replaceAll(
+  '--extracted-r6o4lv:var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, rgb(126, 126, 126))',
+  '--extracted-r6o4lv:#121212',
+)
+
 mkdirSync(outDir, { recursive: true })
 writeFileSync(outFile, html)
 
@@ -423,6 +728,13 @@ for (const project of projects) {
 }
 
 copyFileSync(join(root, 'assets', 'avatar.jpg'), join(outDir, 'avatar.jpg'))
+
+const testimonialsOut = join(outDir, 'testimonials')
+mkdirSync(testimonialsOut, { recursive: true })
+for (const item of testimonials) {
+  const file = basename(item.avatar)
+  copyFileSync(join(root, 'assets', 'testimonials', file), join(testimonialsOut, file))
+}
 
 try {
   copyFileSync(join(root, 'sites', 'core.framer.media', 'robots.txt'), join(outDir, 'robots.txt'))

@@ -7,6 +7,7 @@ import { defineConfig, type Plugin } from 'vite'
 const root = dirname(fileURLToPath(import.meta.url))
 const patched = resolve(root, 'patched/index.html')
 const workDir = resolve(root, 'assets/work')
+const testimonialsDir = resolve(root, 'assets/testimonials')
 const avatarFile = resolve(root, 'assets/avatar.jpg')
 
 function patchCore() {
@@ -16,10 +17,24 @@ function patchCore() {
   })
 }
 
+function serveAsset(file: string, contentType: string, res: import('http').ServerResponse) {
+  if (!existsSync(file) || !statSync(file).isFile()) {
+    res.statusCode = 404
+    res.end('missing')
+    return true
+  }
+  res.statusCode = 200
+  res.setHeader('Content-Type', contentType)
+  res.setHeader('Cache-Control', 'no-store')
+  createReadStream(file).pipe(res)
+  return true
+}
+
 /**
  * Root Vite page = exact Core HTML from sites/
  * Content = src/data/site.ts
  * Screenshots = assets/work → /work/*
+ * Testimonials = assets/testimonials → /testimonials/*
  * Avatar = assets/avatar.jpg → /avatar.jpg
  */
 function coreFromSitesPlugin(): Plugin {
@@ -32,15 +47,20 @@ function coreFromSitesPlugin(): Plugin {
         const raw = req.url?.split('?')[0] ?? ''
 
         if (raw === '/avatar.jpg') {
-          if (!existsSync(avatarFile)) {
-            res.statusCode = 404
-            res.end('missing avatar')
+          serveAsset(avatarFile, 'image/jpeg', res)
+          return
+        }
+
+        if (raw.startsWith('/testimonials/')) {
+          const name = decodeURIComponent(raw.slice('/testimonials/'.length))
+          if (!name || name.includes('..') || name.includes('/')) {
+            res.statusCode = 400
+            res.end('bad path')
             return
           }
-          res.statusCode = 200
-          res.setHeader('Content-Type', 'image/jpeg')
-          res.setHeader('Cache-Control', 'no-store')
-          createReadStream(avatarFile).pipe(res)
+          const file = join(testimonialsDir, name)
+          const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg'
+          serveAsset(file, type, res)
           return
         }
 
@@ -56,17 +76,7 @@ function coreFromSitesPlugin(): Plugin {
           return
         }
 
-        const file = join(workDir, name)
-        if (!existsSync(file) || !statSync(file).isFile()) {
-          res.statusCode = 404
-          res.end(`missing ${name}`)
-          return
-        }
-
-        res.statusCode = 200
-        res.setHeader('Content-Type', 'image/png')
-        res.setHeader('Cache-Control', 'no-store')
-        createReadStream(file).pipe(res)
+        serveAsset(join(workDir, name), 'image/png', res)
       })
 
       return () => {
@@ -88,7 +98,8 @@ function coreFromSitesPlugin(): Plugin {
         file.includes('site.ts') ||
         file.includes('sites/index.html') ||
         file.includes('assets/work') ||
-        file.includes('assets/avatar')
+        file.includes('assets/avatar') ||
+        file.includes('assets/testimonials')
       ) {
         patchCore()
         server.ws.send({ type: 'full-reload' })
