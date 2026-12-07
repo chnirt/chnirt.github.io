@@ -14,9 +14,10 @@ mkdirSync(outDir, { recursive: true })
 const targets = [
   {
     id: 'groove',
+    // Official wordmark SVG → cropped G mark lives in assets/company/groove.svg (preferred by patch).
     urls: [
+      'https://cdn.groovetechnology.com/wp-content/themes/zikzag/img/groove-technology-logo-black.svg',
       'https://media.licdn.com/dms/image/v2/D560BAQHatjrtKKxPeg/company-logo_200_200/company-logo_200_200/0/1729849707459/groove_technology_logo?e=2147483647&v=beta&t=jvgbVxesKY29MSWrpNhnCUlxgkY6WqE1cE6fetckZTk',
-      'https://cdn.groovetechnology.com/wp-content/uploads/2021/04/Group-7.svg',
       'https://cdn.groovetechnology.com/wp-content/uploads/2020/07/favicon.png',
       'https://www.google.com/s2/favicons?domain=groovetechnology.com&sz=128',
     ],
@@ -77,6 +78,12 @@ function looksLikeImage(buf) {
   )
 }
 
+/** Prefer sharp marks — skip classic 16×16 favicon crumbs. */
+function pngSize(buf) {
+  if (!buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return null
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }
+}
+
 for (const target of targets) {
   let saved = false
   for (const url of target.urls) {
@@ -86,9 +93,19 @@ for (const target of targets) {
         console.warn(`[skip] ${target.id} not image: ${url}`)
         continue
       }
+      const size = pngSize(buf)
+      if (size && Math.min(size.w, size.h) < 32) {
+        console.warn(`[skip] ${target.id} too small ${size.w}×${size.h}: ${url}`)
+        continue
+      }
+      // LinkedIn / App Store often return JPEG — keep bytes; patch mime-sniffs.
+      if (buf.length < 800 && !size) {
+        console.warn(`[skip] ${target.id} tiny payload ${buf.length}b: ${url}`)
+        continue
+      }
       const out = join(outDir, `${target.id}.png`)
       writeFileSync(out, buf)
-      console.log(`[ok] ${target.id} ← ${url} (${buf.length}b)`)
+      console.log(`[ok] ${target.id} ← ${url} (${buf.length}b${size ? ` ${size.w}×${size.h}` : ''})`)
       saved = true
       break
     } catch (err) {

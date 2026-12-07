@@ -91,7 +91,7 @@ export const testimonials = [
   },
 ] as const
 
-/** STACK — curated flagship skills (fits Core row; no restless marquee). */
+/** STACK — curated skills. Desktop: Stack Logos (static); mobile: Logos w/Ticker (Core JS loop). */
 export const stack = [
   { label: 'TypeScript', icon: 'typescript', href: 'https://www.typescriptlang.org/' },
   { label: 'React', icon: 'react', href: 'https://react.dev/' },
@@ -170,6 +170,21 @@ export const posts = [
   },
 ] as const
 
+/**
+ * WORK fan motion — mirrors Core Interactive (±4° fan, hover lift).
+ * Used by patch-from-site.ts when Framer script_main is stripped.
+ */
+export const workMotion = {
+  fanAngles: [4, -4, 4, -4] as const,
+  /** Core scales the card wrapper ~1.01 on hover (not the rotated card). */
+  hoverScale: 1.01,
+  /** Core squeezes wrapper slightly while dragging. */
+  dragScale: 0.979,
+  dragTilt: 0.025,
+  springPull: 0.2,
+  springDrag: 0.68,
+} as const
+
 /** Featured work — screenshots live in assets/work/ and map onto Core frames. */
 export const projects = [
   {
@@ -181,12 +196,20 @@ export const projects = [
     coreImageId: '9VHZ8jgTgk6lEhFyYqjUUZI3LM',
   },
   {
+    name: 'Essence Vietnam',
+    subtitle: 'Sự kiện · Trải nghiệm · Sản xuất',
+    meta: 'Next.js · Sanity',
+    href: 'https://www.essence-vietnam.vn/',
+    image: '/work/essence.png',
+    coreImageId: 'PLKIrfsnBwkAnMJX7T9NvpOsoY',
+  },
+  {
     name: 'ChinChin Booth',
     subtitle: 'Free online photo booth',
     meta: 'Next.js',
     href: 'https://chinchinbooth.online/',
     image: '/work/chinchinbooth.png',
-    coreImageId: 'PLKIrfsnBwkAnMJX7T9NvpOsoY',
+    coreImageId: 'KJ7vWEpc05qjaznN7nLPAG64eM',
   },
   {
     name: 'listenw.me',
@@ -194,14 +217,6 @@ export const projects = [
     meta: 'Web player',
     href: 'https://listenw.me/',
     image: '/work/listenw.png',
-    coreImageId: 'KJ7vWEpc05qjaznN7nLPAG64eM',
-  },
-  {
-    name: 'cya-dist',
-    subtitle: 'Clean Your Ads — installs & rule packs',
-    meta: 'GitHub',
-    href: 'https://github.com/chnirt/cya-dist',
-    image: '/work/cya-dist.png',
     coreImageId: 'hx51NQhCDU2Wt1rUxbdt4FUDc',
   },
 ] as const

@@ -12,6 +12,7 @@ import {
   stack,
   testimonials,
   ventures,
+  workMotion,
 } from '../src/data/site.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -22,6 +23,12 @@ const outFile = join(outDir, 'index.html')
 const OLD_AVATAR = 'https://framerusercontent.com/images/HlR3damh8kKyI7i14lkzWGxts.png'
 
 function faviconDataUri(name: string) {
+  // Prefer SVG when present (crisp at 20×20 / retina).
+  const svgFile = join(root, 'assets', 'company', `${name}.svg`)
+  if (existsSync(svgFile)) {
+    const svg = readFileSync(svgFile, 'utf8').replace(/\s+/g, ' ').trim()
+    return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+  }
   const file = join(root, 'assets', 'company', `${name}.png`)
   const buf = readFileSync(file)
   const mime =
@@ -219,7 +226,7 @@ const companyMarks: [string, string, string][] = [
   ['svg1945026662_415', faviconDataUri(exp2.favicon), '#ffffff'],
 ]
 for (const [id, src, bg] of companyMarks) {
-  const img = `<img src="${src}" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:${bg};display:block"/>`
+  const img = `<img src="${src}" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:${bg};display:block;image-rendering:auto"/>`
   html = html
     .split(
       `<svg style="width:100%;height:100%;" viewBox="0 0 20 20"><use href="#${id}"/></svg>`,
@@ -292,20 +299,30 @@ for (let i = 0; i < ventureMarkUrls.length; i++) {
   }
 }
 
-// STACK: curated static row (desktop + mobile ticker slots).
+// STACK: desktop static row; mobile = Core "Logos w/Ticker" (×3 clone + JS px scroll; sites/ untouched).
 {
-  const items = stack
-    .map((item) => {
-      const src = stackIconDataUri(item.icon)
-      return `<li style="width:40px;height:40px;flex-shrink:0"><a href="${item.href}" target="_blank" rel="noopener noreferrer" title="${esc(item.label)}" aria-label="${esc(item.label)}" style="display:block;width:40px;height:40px"><img src="${src}" alt="${esc(item.label)}" width="40" height="40" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:4px;box-sizing:border-box"/></a></li>`
-    })
-    .join('')
-  const ul = `<ul data-site-stack="1">${items}</ul>`
-  const desktopRow = `<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos" data-site-stack-desktop="1">${ul}</div>`
+  const li = (item: (typeof stack)[number], hidden: boolean) => {
+    const src = stackIconDataUri(item.icon)
+    const aria = hidden ? ' aria-hidden="true"' : ''
+    return `<li style="width:40px;height:40px;flex-shrink:0"${aria}><a href="${item.href}" target="_blank" rel="noopener noreferrer" title="${esc(item.label)}" aria-label="${esc(item.label)}" tabindex="${hidden ? '-1' : '0'}" style="display:block;width:40px;height:40px"><img src="${src}" alt="${esc(item.label)}" width="40" height="40" decoding="async" style="width:100%;height:100%;object-fit:contain;display:block;padding:4px;box-sizing:border-box"/></a></li>`
+  }
+  const base = stack.map((item) => li(item, false)).join('')
+  const clones = stack.map((item) => li(item, true)).join('')
+  // Core hydrates to ~30 li (1 visible set + 2 aria-hidden sets).
+  const itemsLoop = base + clones + clones
+  const ulStatic = `<ul data-site-stack="1" style="display:flex;width:100%;height:100%;max-width:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:24px;position:relative;flex-direction:row;flex-wrap:wrap;justify-content:center">${base}</ul>`
+  // Mirror Core ticker UL attrs (width 100%; JS drives translateX — not CSS % marquee).
+  const ulLoop = `<ul data-site-stack="1" data-site-stack-loop="1" style="display:flex;width:100%;height:100%;max-width:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:24px;position:relative;flex-direction:row;flex-wrap:nowrap;will-change:transform;transform:translateX(0px)">${itemsLoop}</ul>`
+  const desktopRow = `<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos" data-site-stack-desktop="1">${ulStatic}</div>`
   const stackSec = html.match(/id="stack"[\s\S]*?id="ventures"/)
   if (stackSec) {
     let sec = stackSec[0]
-    sec = sec.replace(/<ul\b[^>]*>[\s\S]*?<\/ul>/g, ul)
+    // Default all lists to static, then upgrade mobile ticker slots (Logos w/Ticker).
+    sec = sec.replace(/<ul\b[^>]*>[\s\S]*?<\/ul>/g, ulStatic)
+    sec = sec.replace(
+      /(<div class="framer-128elfv-container[^"]*"[^>]*>[\s\S]*?<section[^>]*>)([\s\S]*?)(<\/section>)/g,
+      `$1${ulLoop}$3`,
+    )
     sec = sec.replace(/opacity:0;-webkit-mask-image/g, 'opacity:1;-webkit-mask-image')
     sec = sec.replace(
       /<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos">[\s\S]*?<\/div><\/div><\/div>/,
@@ -372,9 +389,10 @@ for (const t of testimonials) {
   const end = html.indexOf('id="stack"', start)
   if (start >= 0 && end > start) {
     let sec = html.slice(start, end)
-    const grooveImg = `<img src="${faviconDataUri(profile.company.favicon)}" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:#111111;display:block"/>`
+    const grooveImg = `<img src="${faviconDataUri(profile.company.favicon)}" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:#111111;display:block;image-rendering:auto"/>`
+    // All three cards are Groove teammates — force every 20×20 chip to the Groove mark.
     sec = sec.replace(
-      /<img src="data:image\/png;base64,[^"]+" alt="" width="20" height="20" decoding="async" style="width:100%;height:100%;object-fit:contain;border-radius:5px;background:[^"]+;display:block"\/>/g,
+      /<img src="data:image\/(?:png|jpeg|svg\+xml)[^"]*" alt="" width="20" height="20"[^>]*>/g,
       grooveImg,
     )
     sec = sec.replaceAll('data-framer-name="Viet Money"', 'data-framer-name="Groove"')
@@ -390,8 +408,8 @@ for (const t of testimonials) {
   }
 }
 
-// Disable Framer client hydration — it reverts SSR content to the Jacob demo
-// and our previous MutationObserver rewriter fought it until the tab froze.
+// Disable Framer client hydration — it replaces SSR with the Jacob demo and
+// wipes Chin content. Interactions are polyfilled in data-site-links instead.
 html = html.replace(
   /<script type="module"[^>]*data-framer-bundle="main"[^>]*><\/script>/g,
   '<!-- framer hydration disabled -->',
@@ -405,16 +423,49 @@ html = html.replace(
   '',
 )
 
+// Bottom nav icons — Framer only injects these SVG ids at hydrate time.
+if (!html.includes('data-site-nav-icons="1"')) {
+  const navIcons: Record<string, string> = {
+    '3526418202':
+      '<path d="M 0 18 L 0 14 C 0 12.895 0.895 12 2 12 L 14 12 C 15.105 12 16 12.895 16 14 L 16 18 M 12 4 C 12 6.209 10.209 8 8 8 C 5.791 8 4 6.209 4 4 C 4 1.791 5.791 0 8 0 C 10.209 0 12 1.791 12 4 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 3)"/>',
+    '346143657':
+      '<path d="M 3.984 3.516 L 4 3.5 M 7 3.516 L 7.016 3.5 M 10.016 3.516 L 10.032 3.5 M 2 16 L 18 16 C 19.105 16 20 15.105 20 14 L 20 2 C 20 0.895 19.105 0 18 0 L 2 0 C 0.895 0 0 0.895 0 2 L 0 14 C 0 15.105 0.895 16 2 16 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 4)"/>',
+    '1813489691':
+      '<path d="M 6 5 L 2 5 C 0.895 5 0 5.895 0 7 L 0 18 C 0 19.105 0.895 20 2 20 L 18 20 C 19.105 20 20 19.105 20 18 L 20 7 C 20 5.895 19.105 5 18 5 L 14 5 M 6 5 L 14 5 M 6 5 L 6 2 C 6 0.895 6.895 0 8 0 L 12 0 C 13.105 0 14 0.895 14 2 L 14 5 M 20 10 L 15 10 M 15 10 L 5 10 M 15 10 L 15 12 M 5 10 L 0 10 M 5 10 L 5 12" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2)"/>',
+    '1182788666':
+      '<path d="M 0 2 L 0 17.793 C 0 18.238 0.539 18.461 0.854 18.146 L 4.707 14.293 C 4.895 14.105 5.149 14 5.414 14 L 16 14 C 17.105 14 18 13.105 18 12 L 18 2 C 18 0.895 17.105 0 16 0 L 2 0 C 0.895 0 0 0.895 0 2 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 3)"/>',
+    '969614908':
+      '<path d="M 20 9 L 10 14 L 0 9 M 20 13 L 10 18 L 0 13 M 0 5 L 10 0 L 20 5 L 10 10 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 3)"/>',
+    '87938747':
+      '<path d="M 0 1 C 0 0.448 0.448 0 1 0 L 6 0 C 6.552 0 7 0.448 7 1 L 7 6 C 7 6.552 6.552 7 6 7 L 1 7 C 0.448 7 0 6.552 0 6 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 3)"/><path d="M 0 1 C 0 0.448 0.448 0 1 0 L 6 0 C 6.552 0 7 0.448 7 1 L 7 6 C 7 6.552 6.552 7 6 7 L 1 7 C 0.448 7 0 6.552 0 6 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 14)"/><path d="M 0 1 C 0 0.448 0.448 0 1 0 L 6 0 C 6.552 0 7 0.448 7 1 L 7 6 C 7 6.552 6.552 7 6 7 L 1 7 C 0.448 7 0 6.552 0 6 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(14 3)"/><path d="M 0 1 C 0 0.448 0.448 0 1 0 L 6 0 C 6.552 0 7 0.448 7 1 L 7 6 C 7 6.552 6.552 7 6 7 L 1 7 C 0.448 7 0 6.552 0 6 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(14 14)"/>',
+    '689952826':
+      '<path d="M 9 17.097 L 18 17.097 M 13.52 0.617 L 0.993 13.124 L 0 17.097 L 3.973 16.104 L 16.5 3.597 C 17.323 2.774 17.323 1.44 16.5 0.617 C 15.677 -0.206 14.343 -0.206 13.52 0.617 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 3.903)"/>',
+    '3556838003':
+      '<path d="M 0.111 11.12 L 8.451 0 L 7.451 8 L 15.277 8 C 15.743 8 15.998 8.544 15.699 8.902 L 6.451 20 L 7.451 12 L 0.551 12 C 0.098 12 -0.161 11.483 0.111 11.12 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(4.549 2)"/>',
+    '2750456129':
+      '<path d="M 17.5 0.5 L 9 8 L 0.5 0.5 M 1 14 L 17 14 C 17.552 14 18 13.552 18 13 L 18 1 C 18 0.448 17.552 0 17 0 L 1 0 C 0.448 0 0 0.448 0 1 L 0 13 C 0 13.552 0.448 14 1 14 Z" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(3 5)"/>',
+    // Mobile dock Expand (+) — Framer id from Core hydrate
+    '2934251554':
+      '<path d="M 8 0 L 8 16 M 0 8 L 16 8" fill="transparent" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 4)"/>',
+  }
+  const symbols = Object.entries(navIcons)
+    .map(
+      ([id, paths]) =>
+        `<symbol id="${id}" viewBox="0 0 24 24">${paths}</symbol>`,
+    )
+    .join('')
+  html = html.replace(
+    '<body>',
+    `<body><svg data-site-nav-icons="1" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">${symbols}</svg>`,
+  )
+}
+
 // Hide template chrome + keep Work frames visible without Framer appear JS.
 const siteCss = `<style data-site-chrome="hide">
 #__framer-badge-container,
 a.__framer-badge,
-nav.framer-SnlfX,
-.framer-15hxf9g,
 .framer-17gcras,
 .framer-1bb5m64,
-.framer-107yea0-container,
-.framer-vbS42,
 a.framer-lc5qj1,
 a[href*="lemonsqueezy.com"],
 a[data-framer-name*="Remix"],
@@ -423,6 +474,95 @@ a[href*="Become an affiliate"],
 a[title*="Create a free website with Framer"] {
   display: none !important;
 }
+/* Bottom dock — style only; do not force display (keeps Desktop/Mobile SSR variants) */
+nav.framer-SnlfX .framer-15hxf9g {
+  background-color: var(--token-4408bbc7-5082-4eea-815c-db8a764eb59a, #fafafa) !important;
+  box-shadow: 0 0 0 1px var(--token-a06af405-1a42-4b37-a140-2f458cf3d92b, rgba(23, 23, 23, 0.05)) !important;
+}
+/* Blur bar (Show) is decorative; clicks go to the dock sibling */
+.framer-107yea0-container,
+.framer-vbS42[data-framer-name="Show"] {
+  pointer-events: none;
+}
+.framer-1bseqf8-container {
+  pointer-events: auto;
+}
+nav.framer-SnlfX a.framer-XGCiz {
+  color: var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, #7e7e7e) !important;
+  text-decoration: none !important;
+}
+nav.framer-SnlfX a.framer-XGCiz svg {
+  /* Core keeps grey icons on hover/active — only the pill animates */
+  color: var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, #7e7e7e) !important;
+  --4rxgx6: var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, #7e7e7e) !important;
+  width: 20px !important;
+  height: 20px !important;
+  position: relative;
+  z-index: 3 !important;
+}
+/* Layout only (mirrors Framer .hover .framer-kh687o). Opacity/scale via WAAPI. */
+nav.framer-SnlfX a.framer-XGCiz.hover [data-framer-name="Background"],
+nav.framer-SnlfX a.framer-XGCiz[data-site-nav-active="1"] [data-framer-name="Background"] {
+  width: auto !important;
+  height: 100% !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  transform-origin: 50% 50%;
+}
+/* Mobile Expand (+) + More Links — class toggle (SSR inline opacity/filter cleared in JS) */
+nav.framer-SnlfX a[data-framer-name="Expand (Mobile)"] {
+  color: var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, #7e7e7e) !important;
+  cursor: pointer;
+}
+nav.framer-SnlfX a[data-framer-name="Expand (Mobile)"] svg {
+  color: inherit !important;
+  --4rxgx6: currentColor !important;
+  transition: transform 0.22s ease;
+}
+nav.framer-SnlfX.is-more-open a[data-framer-name="Expand (Mobile)"] svg,
+nav.framer-SnlfX[data-site-nav-expanded="1"] a[data-framer-name="Expand (Mobile)"] svg {
+  transform: rotate(45deg) !important;
+  color: var(--token-58507be5-8cf3-41b5-819b-33db1dcdd00c, #121212) !important;
+}
+nav.framer-SnlfX .framer-1myhncg[data-framer-name="More Links"] {
+  opacity: 0 !important;
+  filter: blur(5px) !important;
+  -webkit-filter: blur(5px) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.22s ease, filter 0.22s ease, visibility 0.22s ease;
+}
+nav.framer-SnlfX.is-more-open .framer-1myhncg[data-framer-name="More Links"],
+nav.framer-SnlfX[data-site-nav-expanded="1"] .framer-1myhncg[data-framer-name="More Links"] {
+  opacity: 1 !important;
+  filter: none !important;
+  -webkit-filter: none !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+/* Mobile Hidden (near Social Links): keep More Links closed/hidden */
+nav.framer-SnlfX[data-framer-name="Mobile Hidden"] .framer-1myhncg[data-framer-name="More Links"] {
+  opacity: 0 !important;
+  filter: blur(5px) !important;
+  -webkit-filter: blur(5px) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* Mobile dock shell centering. Container show/hide is WAAPI (Core spring FLIP). */
+.framer-1bseqf8-container {
+  transform: translateX(-50%) !important;
+}
+/* Hidden dock is opacity:0 but still hit-tests — that eats wheel/trackpad near Contact. */
+nav.framer-SnlfX[data-framer-name="Mobile Hidden"] .framer-15hxf9g,
+nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g,
+nav.framer-SnlfX[data-framer-name="Mobile Hidden"] .framer-15hxf9g *,
+nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
+.framer-1bseqf8-container:has(nav[data-framer-name="Mobile Hidden"]),
+.framer-1bseqf8-container:has(nav[data-framer-name="Desktop Hidden"]) {
+  pointer-events: none !important;
+}
 [data-framer-appear-id] {
   opacity: 1 !important;
   transform: none !important;
@@ -430,26 +570,65 @@ a[title*="Create a free website with Framer"] {
 #stack section {
   opacity: 1 !important;
 }
-#stack ul[data-site-stack="1"] {
+/* Desktop/tablet: static centered row (Stack Logos) */
+#stack [data-site-stack-desktop="1"] ul[data-site-stack="1"],
+#stack ul[data-site-stack="1"]:not([data-site-stack-loop]) {
   display: flex !important;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0;
   padding: 0;
   list-style: none;
-  animation: none !important;
   transform: none !important;
 }
+/* Do NOT force display — keeps Framer hidden-erki3y (mobile) / breakpoint variants working */
 #stack [data-site-stack-desktop="1"] {
-  display: flex !important;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 40px;
+}
+@media (min-width: 810px) {
+  #stack [data-site-stack-desktop="1"].hidden-erki3y {
+    display: flex !important;
+  }
+}
+/* Mobile Logos w/Ticker — match Core section mask + 48px track; motion via JS (sites script_main off) */
+#stack .framer-klyXl .framer-128elfv-container {
+  height: 48px !important;
+}
+#stack .framer-0a9rg section,
+#stack .framer-le5jiq-container section {
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 100% !important;
+  padding: 0 16px !important;
+  -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0) 0%, #000 7.5%, #000 92.5%, rgba(0,0,0,0) 100%) !important;
+  mask-image: linear-gradient(to right, rgba(0,0,0,0) 0%, #000 7.5%, #000 92.5%, rgba(0,0,0,0) 100%) !important;
+}
+#stack ul[data-site-stack-loop="1"] {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: 24px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  #stack ul[data-site-stack-loop="1"] {
+    transform: none !important;
+    flex-wrap: wrap !important;
+    justify-content: center;
+  }
 }
 #stack [data-site-stack="1"] a:hover img {
   opacity: 0.75;
@@ -554,28 +733,49 @@ a[title*="Create a free website with Framer"] {
   width: 100% !important;
   height: 100% !important;
 }
-[data-framer-name="Work Image"] {
-  aspect-ratio: 1.20968 / 1 !important;
-  height: auto !important;
-  width: min(300px, 100%) !important;
-  max-width: 300px;
-}
+/* Fill work frames — match Core img CSS (center cover; no top-crop overrides) */
 [data-framer-name="Work Image"] [data-framer-background-image-wrapper],
-[data-framer-name="Work Image"] [data-framer-background-image-wrapper] > img {
+[data-framer-name="Work Image"] [data-framer-background-image-wrapper] > img,
+#work .framer-Tmfpb [data-framer-background-image-wrapper],
+#work .framer-Tmfpb [data-framer-background-image-wrapper] > img {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover;
+  object-fit: cover !important;
+  object-position: center center !important;
 }
-/* Tall work shots — pin to top so the UI chrome stays visible */
-img[src*="/work/cya-dist.png"],
-img[src*="/work/chinchinbooth.png"] {
-  object-position: top center !important;
+/* Press C hint — Core only shows it at ≥1200px */
+.framer-yc7htj.hidden-17gbdkv,
+.framer-yc7htj.hidden-erki3y {
+  display: flex !important;
 }
-[data-framer-name="Work Image"] > div,
-[data-framer-name="Interactive"] .framer-13wibe0 {
+#work .framer-Tmfpb .framer-13wibe0 {
   height: 100% !important;
-  min-height: 180px !important;
-  flex: 1 1 auto !important;
+}
+/* Work fan — match Core: Static=pointer; Interactive=grab + drag */
+#work .framer-1euo56 [class*="-container"] {
+  transform-origin: 50% 50%;
+}
+#work .framer-Tmfpb[data-framer-name="Interactive"] {
+  cursor: grab;
+  will-change: transform;
+  touch-action: none;
+}
+#work .framer-Tmfpb[data-framer-name="Static"] {
+  cursor: pointer;
+}
+#work .framer-1euo56[data-site-work-stack="1"] .framer-Tmfpb {
+  cursor: pointer;
+  touch-action: auto;
+}
+#work .framer-Tmfpb.is-dragging {
+  cursor: grabbing;
+  z-index: 20 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  nav.framer-SnlfX a.framer-XGCiz [data-framer-name="Background"],
+  nav.framer-SnlfX a.framer-XGCiz svg {
+    transition: none !important;
+  }
 }
 </style>`
 if (!html.includes('data-site-chrome="hide"')) {
@@ -588,16 +788,94 @@ html = html.replace(
   '<span data-site-clock="1">--:--:-- ICT</span>',
 )
 
-// One-shot click wiring only — no MutationObserver (that froze the tab).
+// Framer script_main handles interactions (like sites/). We only restore Chin content once after hydrate.
 const projectByImage = Object.fromEntries(projects.map((p) => [p.image, p.href]))
 const ventureHrefs = ventures.map((v) => v.href)
 const experienceHrefs = experience.map((e) => ('href' in e ? e.href : undefined))
+const workImageSwaps = projects.map((p) => ({
+  core: p.coreImageId,
+  local: p.image,
+}))
 const clickScript = `<script data-site-links="1">
 (() => {
   const projectByImage = ${JSON.stringify(projectByImage)};
   const ventures = ${JSON.stringify(ventureHrefs)};
   const experience = ${JSON.stringify(experienceHrefs)};
+  const workMotion = ${JSON.stringify(workMotion)};
+  const textPairs = ${JSON.stringify(textPairs)};
+  const hrefPairs = ${JSON.stringify(hrefPairs)};
+  const workImageSwaps = ${JSON.stringify(workImageSwaps)};
+  const grooveImg = ${JSON.stringify(faviconDataUri(profile.company.favicon))};
   const open = (href) => { if (href) window.open(href, '_blank', 'noopener'); };
+  const hasFramer = () => !!document.querySelector('script[data-framer-bundle="main"]');
+  const replaceAttr = (attr, from, to) => {
+    document.querySelectorAll('[' + attr + ']').forEach((el) => {
+      const v = el.getAttribute(attr);
+      if (v && v.includes(from)) el.setAttribute(attr, v.split(from).join(to));
+    });
+  };
+  const replaceText = (from, to) => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      if (n.nodeValue && n.nodeValue.includes(from)) n.nodeValue = n.nodeValue.split(from).join(to);
+    }
+  };
+  const restoreChin = () => {
+    for (const [from, to] of textPairs) {
+      replaceText(from, to);
+      replaceAttr('alt', from, to);
+      replaceAttr('aria-label', from, to);
+      replaceAttr('content', from, to);
+    }
+    for (const [from, to] of hrefPairs) {
+      replaceAttr('href', from, to);
+    }
+    // Work screenshots
+    for (const { core, local } of workImageSwaps) {
+      document.querySelectorAll('img[src*="' + core + '"]').forEach((img) => {
+        img.setAttribute('src', local);
+        img.removeAttribute('srcset');
+      });
+      document.querySelectorAll('[style*="' + core + '"]').forEach((el) => {
+        el.setAttribute('style', (el.getAttribute('style') || '').split(core).join(local));
+      });
+    }
+    // Avatar
+    document.querySelectorAll('img[src*="HlR3damh8kKyI7i14lkzWGxts"]').forEach((img) => {
+      img.setAttribute('src', '/avatar.jpg');
+      img.removeAttribute('srcset');
+    });
+    // Groove chips in testimonials (Jacob company marks → groove favicon)
+    document.querySelectorAll('#testimonials img[width="20"][height="20"]').forEach((img) => {
+      const src = img.getAttribute('src') || '';
+      if (src.startsWith('data:image') || src.includes('framerusercontent')) {
+        img.setAttribute('src', grooveImg);
+        img.setAttribute('style', 'width:100%;height:100%;object-fit:contain;border-radius:5px;background:#111111;display:block;image-rendering:auto');
+      }
+    });
+    // Intro / experience company chips already img in SSR; re-hit Wait marks if Framer restored SVGs
+    document.querySelectorAll('#intro img[width="20"][height="20"], #experience img[width="20"][height="20"]').forEach((img) => {
+      const parent = img.closest('[data-framer-name], a');
+      const name = parent?.getAttribute('data-framer-name') || '';
+      if (name === 'Groove' || name === 'Wait' || (img.getAttribute('style') || '').includes('#111111')) {
+        img.setAttribute('src', grooveImg);
+      }
+    });
+  };
+  const waitFramer = () => new Promise((resolve) => {
+    if (!hasFramer()) { resolve(false); return; }
+    let done = false;
+    const finish = () => { if (done) return; done = true; resolve(true); };
+    // Module may already be executing by DOMContentLoaded — settle then restore.
+    const settle = () => setTimeout(finish, 700);
+    const s = document.querySelector('script[data-framer-bundle="main"]');
+    if (s) s.addEventListener('load', settle, { once: true });
+    // Fallback: don't wait forever if load already fired.
+    setTimeout(settle, 200);
+    setTimeout(finish, 3000);
+  });
   const tickClock = () => {
     const el = document.querySelector('[data-site-clock="1"]');
     if (!el) return;
@@ -611,16 +889,321 @@ const clickScript = `<script data-site-links="1">
     const get = (t) => parts.find((p) => p.type === t)?.value ?? '00';
     el.textContent = get('hour') + ':' + get('minute') + ':' + get('second') + ' ICT';
   };
-  const wire = () => {
+  const wire = async () => {
+    document.documentElement.classList.add('site-booting');
+    const framerOn = await waitFramer();
+    if (framerOn) restoreChin();
+    document.documentElement.classList.add('site-ready');
+    document.documentElement.classList.remove('site-booting');
     tickClock();
     setInterval(tickClock, 1000);
-    // Match by screenshot path so breakpoint duplicates / DOM order can't mis-map.
-    for (const img of document.querySelectorAll('#work img[src^="/work/"]')) {
-      const href = projectByImage[img.getAttribute('src') || ''];
-      if (!href) continue;
-      const card = img.closest('[data-framer-name="Work Image"]') || img.closest('a') || img;
-      card.style.cursor = 'pointer';
-      card.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open(href); });
+    // When Framer script_main is live, it owns dock/Work/stack/testimonials motion.
+    // Keep polyfills only as fallback if hydration was stripped.
+    if (framerOn) {
+      const bindChinExtras = () => {
+        const rows = [...document.querySelectorAll('[data-framer-name="Venture"]')];
+        let v = 0;
+        for (const row of rows) {
+          if (!row.offsetParent) continue;
+          const href = ventures[v % ventures.length];
+          v += 1;
+          const a = row.closest('a') || row.querySelector('a');
+          if (a && href) a.setAttribute('href', href);
+        }
+        document.querySelectorAll('#work .framer-Tmfpb').forEach((card) => {
+          if (card.dataset.siteWorkBound === '1') return;
+          const img = card.querySelector('img');
+          const src = img?.getAttribute('src') || '';
+          const hit = workImageSwaps.find((w) => src.includes(w.core) || src.includes(w.local));
+          const mapped = projectByImage[src] || (hit ? projectByImage[hit.local] : undefined);
+          if (!mapped) return;
+          card.dataset.siteWorkBound = '1';
+          card.addEventListener('click', () => open(mapped));
+        });
+      };
+      bindChinExtras();
+      // If Framer re-commits Jacob copy once more, restore a few times then stop.
+      let guards = 0;
+      const guard = setInterval(() => {
+        guards += 1;
+        if ((document.body.innerText || '').includes('Jacob Vos')) {
+          restoreChin();
+          bindChinExtras();
+        }
+        if (guards >= 10) clearInterval(guard);
+      }, 400);
+      const email = ${JSON.stringify(EMAIL)};
+      const copyEmail = async () => {
+        try { await navigator.clipboard.writeText(email); } catch {}
+      };
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'c' && event.key !== 'C') return;
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+        event.preventDefault();
+        void copyEmail();
+      });
+      const hintRow = document.querySelector('.framer-yc7htj');
+      hintRow?.addEventListener('click', () => { void copyEmail(); });
+      if (hintRow) hintRow.style.cursor = 'pointer';
+      return;
+    }
+    // STACK mobile ticker — mirrors Core "Logos w/Ticker" (~30.6px/s, ×3 clones, sites/ untouched).
+    {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const speed = 30.6;
+      const tickers = [...document.querySelectorAll('#stack ul[data-site-stack-loop="1"]')];
+      for (const ul of tickers) {
+        if (reduce) continue;
+        const kids = [...ul.children];
+        const setCount = kids.length / 3;
+        if (!Number.isInteger(setCount) || setCount < 1) continue;
+        let x = 0;
+        let setW = 0;
+        let last = performance.now();
+        const measure = () => {
+          const a = kids[0];
+          const b = kids[setCount];
+          if (!a || !b) return;
+          setW = b.offsetLeft - a.offsetLeft;
+        };
+        measure();
+        const frame = (now) => {
+          if (!ul.isConnected) return;
+          if (!ul.offsetParent) {
+            last = now;
+            requestAnimationFrame(frame);
+            return;
+          }
+          if (!setW) measure();
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          x -= speed * dt;
+          if (setW > 0 && -x >= setW) x += setW;
+          ul.style.transform = 'translateX(' + x + 'px)';
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+        window.addEventListener('resize', () => { setW = 0; measure(); }, { passive: true });
+      }
+    }
+    // Work fan: match Core — fan ±4° on desktop/tablet; flat stack on mobile (column).
+    // sites/ SSR keeps rotate inline; Framer hydrate clears it on mobile — we must too.
+    {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const fanAngles = workMotion.fanAngles || [4, -4, 4, -4];
+      const hoverScale = workMotion.hoverScale || 1.01;
+      const dragScale = workMotion.dragScale || 0.979;
+      const dragTilt = workMotion.dragTilt || 0.025;
+      const springPull = workMotion.springPull || 0.2;
+      const springDrag = workMotion.springDrag || 0.68;
+      const workRoot = () => document.querySelector('#work .framer-1euo56');
+      const isMobileStack = () => {
+        const el = workRoot();
+        return !!el && getComputedStyle(el).flexDirection === 'column';
+      };
+      let workAbort = null;
+      const bindWork = () => {
+        if (workAbort) workAbort.abort();
+        workAbort = new AbortController();
+        const { signal } = workAbort;
+        const stack = isMobileStack();
+        const root = workRoot();
+        if (root) root.setAttribute('data-site-work-stack', stack ? '1' : '0');
+        const cards = [...document.querySelectorAll('#work .framer-Tmfpb')].filter((el) => el.offsetParent);
+        cards.forEach((card, index) => {
+          const wrap = card.closest('[class*="-container"]') || card.parentElement;
+          if (!wrap) return;
+          const img = card.querySelector('img[src^="/work/"]');
+          const href = img ? projectByImage[img.getAttribute('src') || ''] : undefined;
+          // Core mobile: transform none. Fan breakpoints: alternating ±4°.
+          const restRotate = stack ? 0 : (fanAngles[index % fanAngles.length] ?? 0);
+          // Tablet fan CSS uses transform:translate(-50%,-50%) on the wrapper.
+          // Scaling must COMPOSE with that — bare scale() jumps the card (Core keeps both).
+          const wrapCenter = (() => {
+            const prev = wrap.style.transform;
+            wrap.style.transform = '';
+            const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(wrap).transform || '');
+            wrap.style.transform = prev;
+            if (!m) return false;
+            const n = m[1].split(',').map(Number);
+            return Math.abs(n[4]) > 1 || Math.abs(n[5]) > 1;
+          })();
+          // Desktop Interactive can drag; tablet Static is hover-scale only (matches Core).
+          const canDrag = !stack && card.getAttribute('data-framer-name') === 'Interactive';
+          // Same spring as Core dock / motion (~400ms).
+          const workSpring = 'linear(0 0%, 0.0235 2.56%, 0.083 5.13%, 0.1647 7.69%, 0.2582 10.26%, 0.3557 12.82%, 0.4517 15.38%, 0.5423 17.95%, 0.6252 20.51%, 0.6991 23.08%, 0.7636 25.64%, 0.8186 28.21%, 0.8647 30.77%, 0.9025 33.33%, 0.933 35.9%, 0.9571 38.46%, 0.9756 41.03%, 0.9895 43.59%, 0.9996 46.15%, 1.0065 48.72%, 1.0111 51.28%, 1.0137 53.85%, 1.0149 56.41%, 1.0151 58.97%, 1.0146 61.54%, 1.0136 64.1%, 1.0123 66.67%, 1.0108 69.23%, 1.0093 71.79%, 1.0079 74.36%, 1.0066 76.92%, 1.0053 79.49%, 1.0043 82.05%, 1.0033 84.62%, 1.0025 87.18%, 1.0019 89.74%, 1.0013 92.31%, 1.0009 94.87%, 1.0006 97.44%, 1 100%)';
+          let wrapAnim = null;
+          let ox = 0, oy = 0, vx = 0, vy = 0, tx = 0, ty = 0;
+          let dragging = false, moved = false, pointerId = 0, startX = 0, startY = 0, raf = 0;
+          let wrapScale = 1;
+          const wrapTransformFor = (scale) => {
+            if (!scale || scale === 1) return wrapCenter ? 'translate(-50%, -50%)' : 'none';
+            return wrapCenter
+              ? 'translate(-50%, -50%) scale(' + scale + ')'
+              : 'scale(' + scale + ')';
+          };
+          const applyWrapScale = (scale) => {
+            const next = scale || 1;
+            // Core writes opacity + will-change + transform on the wrapper.
+            wrap.style.opacity = '1';
+            if (next === 1) {
+              wrap.style.removeProperty('will-change');
+              if (wrapCenter) wrap.style.transform = 'translate(-50%, -50%)';
+              else wrap.style.removeProperty('transform');
+              return;
+            }
+            wrap.style.willChange = 'transform';
+            wrap.style.transform = wrapTransformFor(next);
+          };
+          const setWrapScale = (scale, instant) => {
+            const next = scale || 1;
+            if (wrapAnim) {
+              try { wrapAnim.cancel(); } catch {}
+              wrapAnim = null;
+            }
+            if (instant || reduce || next === wrapScale) {
+              wrapScale = next;
+              applyWrapScale(next);
+              return;
+            }
+            const from = wrapScale;
+            wrapScale = next;
+            // Keep centering translate stable; only animate scale (matches Core Motion spring).
+            const anim = wrap.animate(
+              [
+                { transform: wrapTransformFor(from) },
+                { transform: wrapTransformFor(next) },
+              ],
+              { duration: 400, easing: workSpring, fill: 'forwards' },
+            );
+            wrapAnim = anim;
+            anim.finished.then(() => {
+              if (wrapAnim !== anim) return;
+              applyWrapScale(next);
+              try { anim.cancel(); } catch {}
+              wrapAnim = null;
+            }).catch(() => {});
+          };
+          const paint = () => {
+            const hovering = !stack && (card.classList.contains('is-hover') || card.classList.contains('hover'));
+            // Core: hover/drag scale lives on the wrapper; card keeps rotate (+ drag translate/tilt).
+            if (!stack) {
+              if (dragging) setWrapScale(dragScale, true);
+              else if (hovering) setWrapScale(hoverScale, false);
+              else setWrapScale(1, false);
+            } else {
+              setWrapScale(1, true);
+            }
+            const rot = restRotate + (dragging && canDrag ? vx * dragTilt : 0);
+            if (stack && !dragging && tx === 0 && ty === 0) {
+              // Match Core mobile Static cards exactly.
+              card.style.transform = 'none';
+              return;
+            }
+            if (!dragging && tx === 0 && ty === 0) {
+              card.style.transform = 'rotate(' + restRotate + 'deg)';
+              return;
+            }
+            card.style.transform = 'translateX(' + tx + 'px) translateY(' + ty + 'px) rotate(' + rot + 'deg)';
+          };
+          const spring = () => {
+            cancelAnimationFrame(raf);
+            const step = () => {
+              vx += (0 - tx) * springPull;
+              vy += (0 - ty) * springPull;
+              vx *= springDrag; vy *= springDrag;
+              tx += vx; ty += vy;
+              if (Math.abs(tx) < 0.2 && Math.abs(ty) < 0.2 && Math.abs(vx) < 0.2 && Math.abs(vy) < 0.2) {
+                tx = 0; ty = 0; vx = 0; vy = 0;
+                paint();
+                return;
+              }
+              paint();
+              raf = requestAnimationFrame(step);
+            };
+            raf = requestAnimationFrame(step);
+          };
+          // Core leaves wrapper z-index to stylesheet (4/1/5/1…); only bump while dragging.
+          card.addEventListener('pointerenter', () => {
+            if (dragging || stack) return;
+            card.classList.add('is-hover', 'hover');
+            if (!reduce) paint();
+          }, { signal });
+          card.addEventListener('pointerleave', () => {
+            if (dragging) return;
+            card.classList.remove('is-hover', 'hover');
+            if (!reduce) paint();
+          }, { signal });
+          card.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            if (!canDrag) {
+              // Static (tablet): click opens; no drag physics.
+              if (href) {
+                moved = false;
+                pointerId = e.pointerId;
+                startX = e.clientX; startY = e.clientY;
+                card.setPointerCapture?.(pointerId);
+              }
+              return;
+            }
+            dragging = true; moved = false; pointerId = e.pointerId;
+            startX = e.clientX; startY = e.clientY;
+            ox = e.clientX - tx; oy = e.clientY - ty;
+            card.classList.add('is-dragging');
+            wrap.style.zIndex = '20';
+            wrap.style.transition = 'none';
+            card.setPointerCapture?.(pointerId);
+            paint();
+            e.preventDefault();
+          }, { signal });
+          card.addEventListener('pointermove', (e) => {
+            if (!canDrag) {
+              if (pointerId && e.pointerId === pointerId && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+              return;
+            }
+            if (!dragging || e.pointerId !== pointerId) return;
+            const nx = e.clientX - ox; const ny = e.clientY - oy;
+            vx = nx - tx; vy = ny - ty;
+            tx = nx; ty = ny;
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+            paint();
+          }, { signal });
+          const endDrag = (e) => {
+            if (!canDrag) {
+              if (pointerId && (!e || e.pointerId === pointerId)) {
+                card.releasePointerCapture?.(pointerId);
+                pointerId = 0;
+                if (!moved && href) open(href);
+              }
+              return;
+            }
+            if (!dragging || (e && e.pointerId !== pointerId)) return;
+            dragging = false;
+            card.classList.remove('is-dragging');
+            card.releasePointerCapture?.(pointerId);
+            wrap.style.transition = '';
+            wrap.style.removeProperty('z-index');
+            if (!card.matches(':hover')) {
+              card.classList.remove('is-hover', 'hover');
+            }
+            if (reduce) { tx = 0; ty = 0; paint(); }
+            else spring();
+            paint();
+            if (!moved && href) open(href);
+          };
+          card.addEventListener('pointerup', endDrag, { signal });
+          card.addEventListener('pointercancel', endDrag, { signal });
+          paint();
+        });
+      };
+      bindWork();
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(bindWork, 180);
+      });
     }
     const rows = [...document.querySelectorAll('[data-framer-name="Venture"]')];
     let v = 0;
@@ -793,6 +1376,343 @@ const clickScript = `<script data-site-links="1">
         resizeTimer = window.setTimeout(() => setActive(current, false), 120);
       });
     }
+
+    // Press C → copy email (Framer hydration is off on this static build).
+    const email = ${JSON.stringify(EMAIL)};
+    const hintRow = document.querySelector('.framer-yc7htj');
+    const hintTail = hintRow?.querySelector('.framer-1y05oth .framer-text, .framer-1y05oth p');
+    const hintDefault = hintTail?.textContent || 'to copy my email';
+    let hintTimer = 0;
+    const flashHint = (msg) => {
+      if (!hintTail) return;
+      hintTail.textContent = msg;
+      window.clearTimeout(hintTimer);
+      hintTimer = window.setTimeout(() => { hintTail.textContent = hintDefault; }, 1800);
+    };
+    const copyEmail = async () => {
+      try {
+        await navigator.clipboard.writeText(email);
+        flashHint('Email copied');
+      } catch {
+        flashHint(email);
+      }
+    };
+    window.addEventListener('keydown', (event) => {
+      if (event.key.toLowerCase() !== 'c') return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = (event.target instanceof HTMLElement ? event.target.tagName : '');
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
+      event.preventDefault();
+      void copyEmail();
+    });
+    hintRow?.addEventListener('click', () => { void copyEmail(); });
+    if (hintRow) hintRow.style.cursor = 'pointer';
+
+    // Bottom dock: Core .hover pill spring (script_main off) + smooth scroll + active + Expand.
+    {
+      const dockLinks = [...document.querySelectorAll('nav.framer-SnlfX a.framer-XGCiz[href*="#"]')];
+      const mobileNavs = [...document.querySelectorAll('nav.framer-SnlfX[data-framer-name="Mobile Shown"]')];
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      // Exact easing sampled from Core dock pill hover (400ms).
+      const pillSpring = 'linear(0 0%, 0.0235 2.5641025641025643%, 0.083 5.128205128205128%, 0.1647 7.692307692307692%, 0.2582 10.256410256410255%, 0.3557 12.82051282051282%, 0.4517 15.384615384615383%, 0.5423 17.94871794871795%, 0.6252 20.51282051282051%, 0.6991 23.076923076923077%, 0.7636 25.641025641025642%, 0.8186 28.205128205128208%, 0.8647 30.769230769230774%, 0.9025 33.333333333333336%, 0.933 35.8974358974359%, 0.9571 38.46153846153846%, 0.9756 41.02564102564102%, 0.9895 43.589743589743584%, 0.9996 46.153846153846146%, 1.0065 48.71794871794871%, 1.0111 51.28205128205127%, 1.0137 53.84615384615383%, 1.0149 56.410256410256395%, 1.0151 58.97435897435896%, 1.0146 61.53846153846152%, 1.0136 64.10256410256409%, 1.0123 66.66666666666666%, 1.0108 69.23076923076923%, 1.0093 71.7948717948718%, 1.0079 74.35897435897436%, 1.0066 76.92307692307693%, 1.0053 79.4871794871795%, 1.0043 82.05128205128207%, 1.0033 84.61538461538463%, 1.0025 87.17948717948718%, 1.0019 89.74358974358975%, 1.0013 92.30769230769232%, 1.0009 94.87179487179488%, 1.0006 97.43589743589743%, 1 100%)';
+      const pillAnims = new WeakMap();
+      const sectionOf = (href) => {
+        const hash = (href || '').split('#').pop();
+        if (!hash) return null;
+        return document.getElementById(hash);
+      };
+      const setExpanded = (nav, open) => {
+        nav.setAttribute('data-site-nav-expanded', open ? '1' : '0');
+        nav.classList.toggle('is-more-open', !!open);
+      };
+      const pillBg = (a) => a.querySelector('[data-framer-name="Background"]');
+      const settlePill = (bg, on) => {
+        if (!(bg instanceof HTMLElement)) return;
+        bg.style.opacity = on ? '1' : '0';
+        bg.style.transform = on ? 'none' : 'translate(-50%, -50%)';
+        bg.style.borderRadius = on ? '8px' : '50%';
+        bg.style.willChange = 'transform';
+      };
+      const setPill = (a, on, instant) => {
+        const bg = pillBg(a);
+        const was = a.classList.contains('hover');
+        if (on === was) {
+          if (instant && bg instanceof HTMLElement) settlePill(bg, on);
+          return;
+        }
+        if (on) a.classList.add('hover');
+        else a.classList.remove('hover');
+        if (!(bg instanceof HTMLElement)) return;
+        const prev = pillAnims.get(bg);
+        if (prev) {
+          try { prev.cancel(); } catch {}
+          pillAnims.delete(bg);
+        }
+        if (instant || reduceMotion.matches) {
+          settlePill(bg, on);
+          return;
+        }
+        // Core FLIP: layout swaps via .hover CSS, spring-compensate with scale.
+        bg.style.willChange = 'transform, opacity';
+        bg.style.transformOrigin = '50% 50%';
+        const anim = on
+          ? bg.animate(
+            [
+              { opacity: 0, transform: 'scale(0.54)', borderRadius: '50%' },
+              { opacity: 1, transform: 'scale(1)', borderRadius: '8px' },
+            ],
+            { duration: 400, easing: pillSpring, fill: 'forwards' },
+          )
+          : bg.animate(
+            [
+              { opacity: 1, transform: 'translate(-50%, -50%) scale(2.25)', borderRadius: '8px' },
+              { opacity: 0, transform: 'translate(-50%, -50%) scale(1)', borderRadius: '50%' },
+            ],
+            { duration: 400, easing: pillSpring, fill: 'forwards' },
+          );
+        pillAnims.set(bg, anim);
+        anim.finished.then(() => {
+          if (pillAnims.get(bg) !== anim) return;
+          settlePill(bg, on);
+          pillAnims.delete(bg);
+        }).catch(() => {});
+      };
+      const setActive = (hash, instant) => {
+        const id = (hash || '').replace(/^#/, '');
+        for (const a of dockLinks) {
+          const on = (a.getAttribute('href') || '').split('#').pop() === id;
+          a.setAttribute('data-site-nav-active', on ? '1' : '0');
+          // Active keeps .hover so the pill stays expanded (same as Core).
+          if (on) setPill(a, true, instant);
+          else if (!a.matches(':hover')) setPill(a, false, instant);
+        }
+      };
+      let lockUntil = 0;
+      for (const a of dockLinks) {
+        // Strip Framer SSR rest-state so WAAPI/CSS can drive the pill.
+        const bg = pillBg(a);
+        if (bg instanceof HTMLElement) {
+          bg.style.removeProperty('opacity');
+          bg.style.removeProperty('transform');
+          bg.style.removeProperty('border-radius');
+          settlePill(bg, false);
+        }
+        a.addEventListener('pointerenter', () => { setPill(a, true, false); });
+        a.addEventListener('pointerleave', () => {
+          if (a.getAttribute('data-site-nav-active') !== '1') setPill(a, false, false);
+        });
+        a.addEventListener('click', (e) => {
+          const el = sectionOf(a.getAttribute('href'));
+          if (!el) return;
+          e.preventDefault();
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const id = el.id;
+          history.replaceState(null, '', '#' + id);
+          setActive(id, true);
+          // Keep More Links open when navigating via dock / tray icons (same bar).
+          // Keep clicked icon active while smooth-scroll settles (#stack wraps later sections).
+          lockUntil = Date.now() + 900;
+        });
+      }
+      for (const nav of mobileNavs) {
+        // Strip Framer SSR rest-state so class/attr CSS can show/hide reliably.
+        const more = nav.querySelector('.framer-1myhncg[data-framer-name="More Links"]');
+        if (more instanceof HTMLElement) {
+          more.style.removeProperty('opacity');
+          more.style.removeProperty('filter');
+          more.style.removeProperty('-webkit-filter');
+          more.style.removeProperty('visibility');
+        }
+        setExpanded(nav, false);
+        const expand = nav.querySelector('a[data-framer-name="Expand (Mobile)"]');
+        expand?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (nav.getAttribute('data-framer-name') === 'Mobile Hidden') return;
+          const open = !nav.classList.contains('is-more-open');
+          setExpanded(nav, open);
+        });
+      }
+      document.addEventListener('pointerdown', (e) => {
+        const t = e.target;
+        if (!(t instanceof Element)) return;
+        for (const nav of mobileNavs) {
+          if (!nav.classList.contains('is-more-open')) continue;
+          // Only dismiss when tapping outside the dock — stay open while using icons on either row.
+          if (!nav.contains(t)) setExpanded(nav, false);
+        }
+      });
+      // Mobile + Desktop: Core Hidden when Social Links nears dock.
+      // Recreate Framer spring FLIP (layout bottom ±40/±44px + compensating translateY).
+      {
+        const dockShell = document.querySelector('.framer-1bseqf8-container');
+        const mobileNav = mobileNavs[0] || document.querySelector('nav.framer-SnlfX.framer-v-tn58k3, nav.framer-SnlfX.framer-v-y8gfhh');
+        const desktopNav = document.querySelector('nav.framer-SnlfX[data-framer-name="Desktop Shown"], nav.framer-SnlfX[data-framer-name="Desktop Hidden"]')
+          || document.querySelector('nav.framer-SnlfX.framer-v-1do0fo5, nav.framer-SnlfX.framer-v-1k9zstj');
+        const social = document.querySelector('#contact [data-framer-name="Social Links"]');
+        const mobileMq = window.matchMedia('(max-width: 809.98px)');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        // Exact easing sampled from Core Mobile Hidden ↔ Shown (400ms).
+        const spring = 'linear(0 0%, 0.0275 2.56%, 0.0958 5.13%, 0.1878 7.69%, 0.2906 10.26%, 0.3953 12.82%, 0.496 15.38%, 0.5887 17.95%, 0.6714 20.51%, 0.7432 23.08%, 0.8041 25.64%, 0.8545 28.21%, 0.8955 30.77%, 0.9281 33.33%, 0.9534 35.9%, 0.9726 38.46%, 0.9867 41.03%, 0.9968 43.59%, 1.0037 46.15%, 1.008 48.72%, 1.0105 51.28%, 1.0116 53.85%, 1.0117 56.41%, 1.0112 58.97%, 1.0103 61.54%, 1.0091 64.1%, 1.0079 66.67%, 1.0067 69.23%, 1.0055 71.79%, 1.0045 74.36%, 1.0036 76.92%, 1.0028 79.49%, 1.0021 82.05%, 1.0015 84.62%, 1.0011 87.18%, 1.0007 89.74%, 1.0005 92.31%, 1 94.87%, 1 100%)';
+        let hidden = false;
+        let dockAnim = null;
+        const activeNav = () => (mobileMq.matches ? mobileNav : desktopNav);
+        const flipY = () => (mobileMq.matches ? 40 : 44);
+        const container = () => activeNav()?.querySelector('.framer-15hxf9g');
+        const applyVariant = (hide) => {
+          const nav = activeNav();
+          if (!nav) return;
+          if (mobileMq.matches) {
+            if (hide) {
+              nav.setAttribute('data-framer-name', 'Mobile Hidden');
+              nav.classList.remove('framer-v-tn58k3');
+              nav.classList.add('framer-v-y8gfhh');
+            } else {
+              nav.setAttribute('data-framer-name', 'Mobile Shown');
+              nav.classList.remove('framer-v-y8gfhh');
+              nav.classList.add('framer-v-tn58k3');
+            }
+          } else if (hide) {
+            nav.setAttribute('data-framer-name', 'Desktop Hidden');
+            nav.classList.remove('framer-v-1do0fo5');
+            nav.classList.add('framer-v-1k9zstj');
+          } else {
+            nav.setAttribute('data-framer-name', 'Desktop Shown');
+            nav.classList.remove('framer-v-1k9zstj');
+            nav.classList.add('framer-v-1do0fo5');
+          }
+        };
+        const settle = (el, hide) => {
+          if (!(el instanceof HTMLElement)) return;
+          if (hide) {
+            el.style.opacity = '0';
+            el.style.filter = 'blur(5px)';
+            el.style.webkitFilter = 'blur(5px)';
+            el.style.transform = 'translateX(-50%)';
+            el.style.borderRadius = '5% / 25%';
+            el.style.pointerEvents = 'none';
+            if (dockShell instanceof HTMLElement) dockShell.style.pointerEvents = 'none';
+          } else {
+            el.style.opacity = '1';
+            el.style.filter = 'blur(0px)';
+            el.style.webkitFilter = 'blur(0px)';
+            el.style.transform = 'none';
+            el.style.borderRadius = '12px';
+            el.style.pointerEvents = '';
+            if (dockShell instanceof HTMLElement) dockShell.style.pointerEvents = '';
+          }
+        };
+        const resetNav = (nav, isMobile) => {
+          if (!nav) return;
+          if (isMobile) {
+            nav.setAttribute('data-framer-name', 'Mobile Shown');
+            nav.classList.remove('framer-v-y8gfhh');
+            nav.classList.add('framer-v-tn58k3');
+          } else {
+            nav.setAttribute('data-framer-name', 'Desktop Shown');
+            nav.classList.remove('framer-v-1k9zstj');
+            nav.classList.add('framer-v-1do0fo5');
+          }
+          settle(nav.querySelector('.framer-15hxf9g'), false);
+        };
+        const setDockHidden = (hide) => {
+          const nav = activeNav();
+          if (hide === hidden || !nav) return;
+          hidden = hide;
+          const el = container();
+          const dy = flipY();
+          if (!(el instanceof HTMLElement)) {
+            applyVariant(hide);
+            return;
+          }
+          if (dockAnim) {
+            try { dockAnim.cancel(); } catch {}
+            dockAnim = null;
+          }
+          if (hide) {
+            setExpanded(nav, false);
+            // Drop hits immediately so opacity fade can't steal wheel/trackpad.
+            el.style.pointerEvents = 'none';
+            if (dockShell instanceof HTMLElement) dockShell.style.pointerEvents = 'none';
+          }
+          if (reduceMotion.matches) {
+            applyVariant(hide);
+            settle(el, hide);
+            return;
+          }
+          // Core: swap variant (bottom ±40/±44px) then spring-compensate with translateY.
+          applyVariant(hide);
+          el.style.willChange = 'transform, opacity, filter';
+          el.style.transformOrigin = '50% 50%';
+          const anim = hide
+            ? el.animate(
+              [
+                { opacity: 1, filter: 'blur(0px)', borderRadius: '12px', transform: 'translateX(-50%) translateY(' + (-dy) + 'px)' },
+                { opacity: 0, filter: 'blur(5px)', borderRadius: '5% / 25%', transform: 'translateX(-50%) translateY(0px)' },
+              ],
+              { duration: 400, easing: spring, fill: 'forwards' },
+            )
+            : el.animate(
+              [
+                { opacity: 0, filter: 'blur(5px)', borderRadius: '5% / 25%', transform: 'translateY(' + dy + 'px)' },
+                { opacity: 1, filter: 'blur(0px)', borderRadius: '12px', transform: 'translateY(0px)' },
+              ],
+              { duration: 400, easing: spring, fill: 'forwards' },
+            );
+          dockAnim = anim;
+          anim.finished.then(() => {
+            if (dockAnim !== anim) return;
+            settle(el, hide);
+            el.style.willChange = 'transform';
+            dockAnim = null;
+          }).catch(() => {});
+        };
+        const sync = () => {
+          if (!social || !dockShell || !activeNav()) {
+            setDockHidden(false);
+            return;
+          }
+          // Core: mobile ~dockTop-110; desktop ~dockTop-120 (1280×900).
+          // Hysteresis avoids hide↔show thrash that feels like scroll getting stuck.
+          const sr = social.getBoundingClientRect();
+          const dr = dockShell.getBoundingClientRect();
+          const hideOffset = mobileMq.matches ? 110 : 120;
+          const showOffset = hideOffset - 56;
+          if (!hidden && sr.top < dr.top - hideOffset) setDockHidden(true);
+          else if (hidden && sr.top >= dr.top - showOffset) setDockHidden(false);
+        };
+        const onBreakpoint = () => {
+          if (dockAnim) {
+            try { dockAnim.cancel(); } catch {}
+            dockAnim = null;
+          }
+          resetNav(mobileNav, true);
+          resetNav(desktopNav, false);
+          hidden = false;
+          sync();
+        };
+        window.addEventListener('scroll', sync, { passive: true });
+        window.addEventListener('resize', sync, { passive: true });
+        mobileMq.addEventListener('change', onBreakpoint);
+        sync();
+      }
+      const spy = () => {
+        if (Date.now() < lockUntil) return;
+        // Tight top marker — #stack contains ventures/writing/personal/contact.
+        const marker = window.scrollY + 96;
+        let current = dockLinks[0] ? (dockLinks[0].getAttribute('href') || '').split('#').pop() : '';
+        for (const a of dockLinks) {
+          const el = sectionOf(a.getAttribute('href'));
+          if (!el) continue;
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          if (top <= marker) current = el.id;
+        }
+        if (current) setActive(current, true);
+      };
+      window.addEventListener('scroll', spy, { passive: true });
+      spy();
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
@@ -832,12 +1752,6 @@ html = html.replace(/\/avatar\.jpg\?[^"'\s]+/g, '/avatar.jpg')
 html = html.replace(
   /(src="\/avatar\.jpg"[\s\S]*?style="[^"]*?)object-position:center;object-fit:fill/g,
   '$1object-fit:cover;object-position:center center',
-)
-
-// Tall work shots — keep the top of the UI in frame.
-html = html.replace(
-  /(src="\/work\/(?:cya-dist|chinchinbooth)\.png"[\s\S]*?style="[^"]*?)object-position:center(?: center)?/g,
-  '$1object-position:top center',
 )
 
 // Testimonial quotes: replace Core muted gray token with solid near-black.
