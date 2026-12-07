@@ -116,6 +116,10 @@ const textPairs: [string, string][] = [
   ['David Smith', t1.who],
   ['Samuel Jackson', t2.who],
   ['Samuel Davis', t2.who],
+  // Footer credit (before venture "CMD Supply" → Moorr rewrite)
+  ['© 2025 Core', `© ${new Date().getFullYear()} Chin`],
+  ['© 2026 Core', `© ${new Date().getFullYear()} Chin`],
+  ['by CMD Supply ⌘', `by ${profile.shortName} ⌘`],
   ['CMD Supply', v0.name],
   ['Framer Template Store', v0.desc],
   ['Best Websites', v1.name],
@@ -162,6 +166,7 @@ const hrefPairs: [string, string][] = [
     personalHighlight.href,
   ],
   ['https://x.com/justinmfarrugia', profile.x],
+  ['https://www.cmd.supply/', profile.github],
   ['mailto:hi@jacobvos.com', `mailto:${EMAIL}`],
   ['./writing/how-to-think-like-both-a-designer-engineer', p0.href],
   ['./writing/ui-performance', p1.href],
@@ -310,7 +315,7 @@ for (let i = 0; i < ventureMarkUrls.length; i++) {
   const clones = stack.map((item) => li(item, true)).join('')
   // Core hydrates to ~30 li (1 visible set + 2 aria-hidden sets).
   const itemsLoop = base + clones + clones
-  const ulStatic = `<ul data-site-stack="1" style="display:flex;width:100%;height:100%;max-width:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:24px;position:relative;flex-direction:row;flex-wrap:wrap;justify-content:center">${base}</ul>`
+  const ulStatic = `<ul data-site-stack="1" style="display:flex;width:100%;height:100%;max-width:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:min(3%, 20px);position:relative;flex-direction:row;flex-wrap:nowrap;justify-content:center">${base}</ul>`
   // Mirror Core ticker UL attrs (width 100%; JS drives translateX — not CSS % marquee).
   const ulLoop = `<ul data-site-stack="1" data-site-stack-loop="1" style="display:flex;width:100%;height:100%;max-width:100%;max-height:100%;place-items:center;margin:0;padding:0;list-style-type:none;gap:24px;position:relative;flex-direction:row;flex-wrap:nowrap;will-change:transform;transform:translateX(0px)">${itemsLoop}</ul>`
   const desktopRow = `<div class="framer-tq7zp6 hidden-erki3y" data-framer-name="Stack Logos" data-site-stack-desktop="1">${ulStatic}</div>`
@@ -461,11 +466,12 @@ if (!html.includes('data-site-nav-icons="1"')) {
 }
 
 // Hide template chrome + keep Work frames visible without Framer appear JS.
+// Footer (.framer-1bb5m64) stays — hide promo links (.framer-id3y48) inside
+// .framer-17gcras, keep © credit (.framer-1cwtrt5) + location/temp.
 const siteCss = `<style data-site-chrome="hide">
 #__framer-badge-container,
 a.__framer-badge,
-.framer-17gcras,
-.framer-1bb5m64,
+.framer-17gcras > .framer-id3y48,
 a.framer-lc5qj1,
 a[href*="lemonsqueezy.com"],
 a[data-framer-name*="Remix"],
@@ -474,17 +480,57 @@ a[href*="Become an affiliate"],
 a[title*="Create a free website with Framer"] {
   display: none !important;
 }
+/* Empty flex siblings between #stack and footer ate extra 40px parent gaps (Core ≈ 40px). */
+#overlay,
+#template-overlay,
+.framer-1vw3nn3 {
+  display: none !important;
+}
+/* Footer under Signature: copyright + location / temp (promo links hidden above) */
+footer.framer-1bb5m64 {
+  display: flex !important;
+  justify-content: center;
+  width: 100%;
+  /* Extra bottom pad so © / location clear the dock after LinkedIn re-shows it */
+  padding: 0 16px 96px !important;
+  gap: 12px !important;
+}
+footer.framer-1bb5m64 [data-framer-name="Default"] {
+  gap: 8px !important;
+}
+footer.framer-1bb5m64 .framer-17gcras {
+  display: flex !important;
+  opacity: 1 !important;
+}
+footer.framer-1bb5m64 .framer-1cwtrt5,
+footer.framer-1bb5m64 .framer-1e96kx6 {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+}
 /* Bottom dock — style only; do not force display (keeps Desktop/Mobile SSR variants) */
 nav.framer-SnlfX .framer-15hxf9g {
   background-color: var(--token-4408bbc7-5082-4eea-815c-db8a764eb59a, #fafafa) !important;
   box-shadow: 0 0 0 1px var(--token-a06af405-1a42-4b37-a140-2f458cf3d92b, rgba(23, 23, 23, 0.05)) !important;
 }
-/* Blur bar (Show) is decorative; clicks go to the dock sibling */
+/* Blur bar (Show) is decorative; clicks go to the dock sibling.
+   Core swaps Show→Hide with the dock near Contact so footer stays sharp. */
 .framer-107yea0-container,
-.framer-vbS42[data-framer-name="Show"] {
-  pointer-events: none;
+.framer-vbS42[data-framer-name="Show"],
+.framer-vbS42[data-framer-name="Hide"] {
+  pointer-events: none !important;
 }
-.framer-1bseqf8-container {
+.framer-vbS42[data-framer-name="Hide"],
+.framer-107yea0-container:has(.framer-vbS42[data-framer-name="Hide"]) {
+  /* display:none — opacity:0 still lets child backdrop-filter soft-blur the footer */
+  display: none !important;
+}
+/* Work cards can reach z-index 20 while dragging. Keep the fixed dock above them. */
+.framer-J0zH2 .framer-1bseqf8-container {
+  z-index: 21;
   pointer-events: auto;
 }
 nav.framer-SnlfX a.framer-XGCiz {
@@ -500,16 +546,57 @@ nav.framer-SnlfX a.framer-XGCiz svg {
   position: relative;
   z-index: 3 !important;
 }
-/* Layout only (mirrors Framer .hover .framer-kh687o). Opacity/scale via WAAPI. */
-nav.framer-SnlfX a.framer-XGCiz.hover [data-framer-name="Background"],
-nav.framer-SnlfX a.framer-XGCiz[data-site-nav-active="1"] [data-framer-name="Background"] {
-  width: auto !important;
-  height: 100% !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: auto !important;
-  transform-origin: 50% 50%;
+/* Core's 16px background grows from the center on hover. */
+nav.framer-SnlfX a.framer-XGCiz {
+  --site-dock-spring: linear(0 0%, 0.0235 2.5641025641025643%, 0.083 5.128205128205128%, 0.1647 7.692307692307692%, 0.2582 10.256410256410255%, 0.3557 12.82051282051282%, 0.4517 15.384615384615383%, 0.5423 17.94871794871795%, 0.6252 20.51282051282051%, 0.6991 23.076923076923077%, 0.7636 25.641025641025642%, 0.8186 28.205128205128208%, 0.8647 30.769230769230774%, 0.9025 33.333333333333336%, 0.933 35.8974358974359%, 0.9571 38.46153846153846%, 0.9756 41.02564102564102%, 0.9895 43.589743589743584%, 0.9996 46.153846153846146%, 1.0065 48.71794871794871%, 1.0111 51.28205128205127%, 1.0137 53.84615384615383%, 1.0149 56.410256410256395%, 1.0151 58.97435897435896%, 1.0146 61.53846153846152%, 1.0136 64.10256410256409%, 1.0123 66.66666666666666%, 1.0108 69.23076923076923%, 1.0093 71.7948717948718%, 1.0079 74.35897435897436%, 1.0066 76.92307692307693%, 1.0053 79.4871794871795%, 1.0043 82.05128205128207%, 1.0033 84.61538461538463%, 1.0025 87.17948717948718%, 1.0019 89.74358974358975%, 1.0013 92.30769230769232%, 1.0009 94.87179487179488%, 1.0006 97.43589743589743%, 1 100%);
+}
+nav.framer-SnlfX a.framer-XGCiz [data-framer-name="Background"] {
+  width: auto;
+  height: auto;
+  inset: calc(50% - 8px);
+  opacity: 0;
+  transition: inset 400ms var(--site-dock-spring), opacity 400ms var(--site-dock-spring);
+}
+@media (hover: hover) {
+  nav.framer-SnlfX a.framer-XGCiz:hover [data-framer-name="Background"] {
+    inset: 0;
+    opacity: 1;
+  }
+}
+nav.framer-SnlfX div:has(> a.framer-XGCiz[href*="#"]) {
+  transition: scale 450ms cubic-bezier(.2, .8, .3, 1);
+}
+nav.framer-SnlfX div:has(> a.framer-XGCiz[href*="#"]:active) {
+  scale: .98;
+}
+/* Core desktop tooltip: 10px above the icon, fading in as it rises. */
+nav.framer-SnlfX [data-site-dock-tooltip] {
+  position: absolute;
+  z-index: 11;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 5px;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--token-535c940b-4434-46ab-a38a-190c0941379c, #f2f2f2);
+  color: var(--token-58507be5-8cf3-41b5-819b-33db1dcdd00c, #121212);
+  font: 400 13px/18px "Inter Variable", Inter, sans-serif;
+  letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 10px 20px rgb(0 0 0 / .05);
+  transition: translate 400ms var(--site-dock-spring), opacity 400ms var(--site-dock-spring);
+}
+nav.framer-SnlfX[data-framer-name="Desktop Shown"] a:focus-visible [data-site-dock-tooltip] {
+  translate: -50% 0;
+  opacity: 1;
+}
+@media (hover: hover) {
+  nav.framer-SnlfX[data-framer-name="Desktop Shown"] a:hover [data-site-dock-tooltip] {
+    translate: -50% 0;
+    opacity: 1;
+  }
 }
 /* Mobile Expand (+) + More Links — class toggle (SSR inline opacity/filter cleared in JS) */
 nav.framer-SnlfX a[data-framer-name="Expand (Mobile)"] {
@@ -542,7 +629,7 @@ nav.framer-SnlfX[data-site-nav-expanded="1"] .framer-1myhncg[data-framer-name="M
   visibility: visible !important;
   pointer-events: auto !important;
 }
-/* Mobile Hidden (near Social Links): keep More Links closed/hidden */
+/* Mobile Hidden: keep More Links closed. */
 nav.framer-SnlfX[data-framer-name="Mobile Hidden"] .framer-1myhncg[data-framer-name="More Links"] {
   opacity: 0 !important;
   filter: blur(5px) !important;
@@ -574,6 +661,11 @@ nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
 [data-framer-appear-id] {
   opacity: 1 !important;
   transform: none !important;
+}
+/* Signature Animator starts opacity:0 in SSR; JS reveal polyfill shows Chin. */
+#signature[data-site-signature-drawn="1"] [data-framer-name="Animator"] {
+  opacity: 1 !important;
+  clip-path: none !important;
 }
 #stack section {
   opacity: 1 !important;
@@ -644,17 +736,25 @@ nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
 #testimonials .framer-VOJNL {
   gap: 10px !important;
 }
-/* Width driven by JS spring (expand/collapse) — no CSS width transition fight */
-#testimonials .framer-VOJNL [class*="-container"] {
+/* Only the outer cards resize. Keep the quote and author at a fixed layout width. */
+#testimonials .framer-VOJNL > [data-site-testimonial] {
   flex: 0 0 auto !important;
+  width: calc((100% - 410px) / 2);
+  min-width: 0;
+  max-width: none;
   overflow: hidden;
-  will-change: width;
   border-radius: 16px;
+}
+#testimonials .framer-VOJNL > [data-site-testimonial="active"] {
+  width: 390px;
+}
+#testimonials .framer-VOJNL[data-site-testimonial-motion] > [data-site-testimonial] {
+  transition: width 360ms cubic-bezier(.25, .8, .25, 1);
 }
 /* Card follows container width → inactive gets real right border; content stays 390 layout */
 #testimonials .framer-9Ad2P {
   cursor: pointer !important;
-  transition: filter 0.45s ease, opacity 0.45s ease, width 0.01s linear;
+  transition: filter 360ms cubic-bezier(.25, .8, .25, 1), opacity 360ms cubic-bezier(.25, .8, .25, 1);
   width: 100% !important;
   min-width: 0 !important;
   max-width: none !important;
@@ -724,7 +824,7 @@ nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
   opacity: 1 !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  #testimonials .framer-VOJNL [class*="-container"],
+  #testimonials .framer-VOJNL[data-site-testimonial-motion] > [data-site-testimonial],
   #testimonials .framer-9Ad2P,
   #testimonials .framer-9Ad2P [data-framer-name],
   #testimonials .framer-9Ad2P .framer-1k0dy1l {
@@ -781,7 +881,9 @@ nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
 }
 @media (prefers-reduced-motion: reduce) {
   nav.framer-SnlfX a.framer-XGCiz [data-framer-name="Background"],
-  nav.framer-SnlfX a.framer-XGCiz svg {
+  nav.framer-SnlfX a.framer-XGCiz svg,
+  nav.framer-SnlfX [data-site-dock-tooltip],
+  nav.framer-SnlfX div:has(> a.framer-XGCiz[href*="#"]) {
     transition: none !important;
   }
 }
@@ -816,6 +918,50 @@ const clickScript = `<script data-site-links="1">
   const grooveImg = ${JSON.stringify(faviconDataUri(profile.company.favicon))};
   const open = (href) => { if (href) window.open(href, '_blank', 'noopener'); };
   const hasFramer = () => !!document.querySelector('script[data-framer-bundle="main"]');
+  /** Signature appear + stroke draw (Framer Animator needs script_main). */
+  const wireSignature = () => {
+    const root = document.querySelector('#signature');
+    if (!(root instanceof HTMLElement) || root.dataset.siteSignatureBound === '1') return;
+    root.dataset.siteSignatureBound = '1';
+    const anim = root.querySelector('[data-framer-name="Animator"]');
+    if (!(anim instanceof HTMLElement)) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reveal = () => {
+      if (root.dataset.siteSignatureDrawn === '1') return;
+      root.dataset.siteSignatureDrawn = '1';
+      anim.style.willChange = 'opacity, clip-path';
+      if (reduce) {
+        anim.style.opacity = '1';
+        anim.style.clipPath = 'none';
+        return;
+      }
+      anim.style.opacity = '0';
+      anim.style.clipPath = 'inset(0 100% 0 0)';
+      anim.animate(
+        [
+          { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+          { opacity: 1, clipPath: 'inset(0 0% 0 0)' },
+        ],
+        { duration: 1100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+      ).finished.then(() => {
+        anim.style.opacity = '1';
+        anim.style.clipPath = 'none';
+      }).catch(() => {});
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      reveal();
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting && e.intersectionRatio > 0.25)) return;
+        reveal();
+        io.disconnect();
+      },
+      { threshold: [0, 0.25, 0.5] },
+    );
+    io.observe(root);
+  };
   /** Contact form → mailto (Framer Forms unavailable without script_main). Enter sends; Shift+Enter newline. */
   const wireContactForm = (email) => {
     const form = document.querySelector('#contact form.framer-cvu6ig, #contact form');
@@ -1001,6 +1147,7 @@ const clickScript = `<script data-site-links="1">
       hintRow?.addEventListener('click', () => { void copyEmail(); });
       if (hintRow) hintRow.style.cursor = 'pointer';
       wireContactForm(email);
+      wireSignature();
       return;
     }
     // STACK mobile ticker — mirrors Core "Logos w/Ticker" (~30.6px/s, ×3 clones, sites/ untouched).
@@ -1298,31 +1445,6 @@ const clickScript = `<script data-site-links="1">
       const wraps = wrapSel.map((sel) => desk.querySelector(sel)).filter(Boolean);
       const cards = wraps.map((w) => w.querySelector('.framer-9Ad2P')).filter(Boolean);
       let current = Math.max(0, cards.findIndex((c) => c.getAttribute('data-framer-name') === 'Active'));
-      const activeW = 390;
-      const gap = 10;
-      let raf = 0;
-      const motion = wraps.map((wrap) => ({
-        x: wrap.getBoundingClientRect().width || activeW,
-        v: 0,
-      }));
-
-      const layoutWidths = (index) => {
-        const n = wraps.length;
-        const total = desk.clientWidth || 608;
-        const inactiveW = Math.max(64, (total - activeW - gap * (n - 1)) / Math.max(1, n - 1));
-        return wraps.map((_, i) => (i === index ? activeW : inactiveW));
-      };
-
-      const applyWidths = (widths) => {
-        wraps.forEach((wrap, i) => {
-          const w = Math.max(0, widths[i]);
-          wrap.style.flex = '0 0 auto';
-          wrap.style.width = w + 'px';
-          wrap.style.minWidth = w + 'px';
-          wrap.style.maxWidth = w + 'px';
-        });
-      };
-
       const paintCards = (index) => {
         cards.forEach((card, i) => {
           const on = i === index;
@@ -1330,10 +1452,7 @@ const clickScript = `<script data-site-links="1">
           card.setAttribute('data-framer-name', on ? 'Active' : 'Inactive');
           card.classList.toggle('framer-v-1t7h6vn', on);
           card.classList.toggle('framer-v-etlxe2', !on);
-          card.style.filter = on ? 'grayscale(0)' : 'grayscale(1)';
-          card.style.webkitFilter = on ? 'grayscale(0)' : 'grayscale(1)';
-          card.style.opacity = on ? '1' : '0.4';
-          card.style.cursor = 'pointer';
+          wraps[i].setAttribute('data-site-testimonial', on ? 'active' : 'inactive');
           card.title = on
             ? (person?.href ? 'Open LinkedIn — ' + (person.who || '') : person?.who || '')
             : 'Show ' + (person?.who || 'testimonial');
@@ -1354,57 +1473,19 @@ const clickScript = `<script data-site-links="1">
         });
       };
 
-      const springTo = (targets) => {
-        cancelAnimationFrame(raf);
-        const stiffness = 140;
-        const damping = 22;
-        const dt = 1 / 60;
-        const tick = () => {
-          let settled = true;
-          const widths = motion.map((m, i) => {
-            const dest = targets[i];
-            const force = -stiffness * (m.x - dest) - damping * m.v;
-            m.v += force * dt;
-            m.x += m.v * dt;
-            if (Math.abs(m.x - dest) > 0.4 || Math.abs(m.v) > 0.4) settled = false;
-            return m.x;
-          });
-          applyWidths(widths);
-          if (settled) {
-            motion.forEach((m, i) => { m.x = targets[i]; m.v = 0; });
-            applyWidths(targets);
-            raf = 0;
-            return;
-          }
-          raf = requestAnimationFrame(tick);
-        };
-        raf = requestAnimationFrame(tick);
-      };
-
-      const setActive = (index, animate = true) => {
-        if (index < 0 || index >= wraps.length) return;
+      const setActive = (index) => {
         current = index;
-        for (const v of variantByIndex) desk.classList.remove(v);
-        desk.classList.add(variantByIndex[index] || variantByIndex[0]);
+        desk.classList.remove(...variantByIndex);
+        desk.classList.add(variantByIndex[index]);
         desk.setAttribute('data-framer-name', '#' + (index + 1));
-        const widths = layoutWidths(index);
         paintCards(index);
-        if (!animate) {
-          cancelAnimationFrame(raf);
-          raf = 0;
-          motion.forEach((m, i) => { m.x = widths[i]; m.v = 0; });
-          applyWidths(widths);
-          return;
-        }
-        springTo(widths);
       };
 
       cards.forEach((card, i) => {
         // Hover expands (desktop); click still opens LinkedIn when already active,
         // and expands on tap for touch devices.
-        card.addEventListener('pointerenter', (e) => {
-          if (e.pointerType === 'touch') return;
-          if (i !== current) setActive(i, true);
+        card.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'touch' && i !== current) setActive(i);
         });
         card.addEventListener('click', (e) => {
           const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -1420,15 +1501,11 @@ const clickScript = `<script data-site-links="1">
             if (people[i]?.href) open(people[i].href);
             return;
           }
-          setActive(i, true);
+          setActive(i);
         });
       });
-      setActive(current >= 0 ? current : 0, false);
-      let resizeTimer = 0;
-      window.addEventListener('resize', () => {
-        window.clearTimeout(resizeTimer);
-        resizeTimer = window.setTimeout(() => setActive(current, false), 120);
-      });
+      setActive(current);
+      requestAnimationFrame(() => desk.setAttribute('data-site-testimonial-motion', ''));
     }
 
     // Press C → copy email (Framer hydration is off on this static build).
@@ -1465,15 +1542,14 @@ const clickScript = `<script data-site-links="1">
 
     // Contact: Send message / ↵ Enter → mailto (Shift+Enter keeps newline in Message).
     wireContactForm(email);
+    // Signature: Core appear + ink draw under Contact.
+    wireSignature();
 
-    // Bottom dock: Core .hover pill spring (script_main off) + smooth scroll + active + Expand.
+    // Bottom dock: smooth anchor navigation and mobile expansion.
     {
       const dockLinks = [...document.querySelectorAll('nav.framer-SnlfX a.framer-XGCiz[href*="#"]')];
       const mobileNavs = [...document.querySelectorAll('nav.framer-SnlfX[data-framer-name="Mobile Shown"]')];
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      // Exact easing sampled from Core dock pill hover (400ms).
-      const pillSpring = 'linear(0 0%, 0.0235 2.5641025641025643%, 0.083 5.128205128205128%, 0.1647 7.692307692307692%, 0.2582 10.256410256410255%, 0.3557 12.82051282051282%, 0.4517 15.384615384615383%, 0.5423 17.94871794871795%, 0.6252 20.51282051282051%, 0.6991 23.076923076923077%, 0.7636 25.641025641025642%, 0.8186 28.205128205128208%, 0.8647 30.769230769230774%, 0.9025 33.333333333333336%, 0.933 35.8974358974359%, 0.9571 38.46153846153846%, 0.9756 41.02564102564102%, 0.9895 43.589743589743584%, 0.9996 46.153846153846146%, 1.0065 48.71794871794871%, 1.0111 51.28205128205127%, 1.0137 53.84615384615383%, 1.0149 56.410256410256395%, 1.0151 58.97435897435896%, 1.0146 61.53846153846152%, 1.0136 64.10256410256409%, 1.0123 66.66666666666666%, 1.0108 69.23076923076923%, 1.0093 71.7948717948718%, 1.0079 74.35897435897436%, 1.0066 76.92307692307693%, 1.0053 79.4871794871795%, 1.0043 82.05128205128207%, 1.0033 84.61538461538463%, 1.0025 87.17948717948718%, 1.0019 89.74358974358975%, 1.0013 92.30769230769232%, 1.0009 94.87179487179488%, 1.0006 97.43589743589743%, 1 100%)';
-      const pillAnims = new WeakMap();
       const sectionOf = (href) => {
         const hash = (href || '').split('#').pop();
         if (!hash) return null;
@@ -1483,82 +1559,29 @@ const clickScript = `<script data-site-links="1">
         nav.setAttribute('data-site-nav-expanded', open ? '1' : '0');
         nav.classList.toggle('is-more-open', !!open);
       };
-      const pillBg = (a) => a.querySelector('[data-framer-name="Background"]');
-      const settlePill = (bg, on) => {
-        if (!(bg instanceof HTMLElement)) return;
-        bg.style.opacity = on ? '1' : '0';
-        bg.style.transform = on ? 'none' : 'translate(-50%, -50%)';
-        bg.style.borderRadius = on ? '8px' : '50%';
-        bg.style.willChange = 'transform';
+      const dockLabels = {
+        intro: 'Intro', work: 'Work', experience: 'Experience', testimonials: 'Testimonials',
+        stack: 'Stack', ventures: 'Ventures', writing: 'Writing', personal: 'Personal', contact: 'Contact',
       };
-      const setPill = (a, on, instant) => {
-        const bg = pillBg(a);
-        const was = a.classList.contains('hover');
-        if (on === was) {
-          if (instant && bg instanceof HTMLElement) settlePill(bg, on);
-          return;
-        }
-        if (on) a.classList.add('hover');
-        else a.classList.remove('hover');
-        if (!(bg instanceof HTMLElement)) return;
-        const prev = pillAnims.get(bg);
-        if (prev) {
-          try { prev.cancel(); } catch {}
-          pillAnims.delete(bg);
-        }
-        if (instant || reduceMotion.matches) {
-          settlePill(bg, on);
-          return;
-        }
-        // Core FLIP: layout swaps via .hover CSS, spring-compensate with scale.
-        bg.style.willChange = 'transform, opacity';
-        bg.style.transformOrigin = '50% 50%';
-        const anim = on
-          ? bg.animate(
-            [
-              { opacity: 0, transform: 'scale(0.54)', borderRadius: '50%' },
-              { opacity: 1, transform: 'scale(1)', borderRadius: '8px' },
-            ],
-            { duration: 400, easing: pillSpring, fill: 'forwards' },
-          )
-          : bg.animate(
-            [
-              { opacity: 1, transform: 'translate(-50%, -50%) scale(2.25)', borderRadius: '8px' },
-              { opacity: 0, transform: 'translate(-50%, -50%) scale(1)', borderRadius: '50%' },
-            ],
-            { duration: 400, easing: pillSpring, fill: 'forwards' },
-          );
-        pillAnims.set(bg, anim);
-        anim.finished.then(() => {
-          if (pillAnims.get(bg) !== anim) return;
-          settlePill(bg, on);
-          pillAnims.delete(bg);
-        }).catch(() => {});
-      };
-      const setActive = (hash, instant) => {
-        const id = (hash || '').replace(/^#/, '');
-        for (const a of dockLinks) {
-          const on = (a.getAttribute('href') || '').split('#').pop() === id;
-          a.setAttribute('data-site-nav-active', on ? '1' : '0');
-          // Active keeps .hover so the pill stays expanded (same as Core).
-          if (on) setPill(a, true, instant);
-          else if (!a.matches(':hover')) setPill(a, false, instant);
-        }
-      };
-      let lockUntil = 0;
       for (const a of dockLinks) {
-        // Strip Framer SSR rest-state so WAAPI/CSS can drive the pill.
-        const bg = pillBg(a);
+        // Let the CSS hover transition drive the server-rendered background.
+        const bg = a.querySelector('[data-framer-name="Background"]');
         if (bg instanceof HTMLElement) {
-          bg.style.removeProperty('opacity');
           bg.style.removeProperty('transform');
-          bg.style.removeProperty('border-radius');
-          settlePill(bg, false);
+          bg.style.removeProperty('opacity');
         }
-        a.addEventListener('pointerenter', () => { setPill(a, true, false); });
-        a.addEventListener('pointerleave', () => {
-          if (a.getAttribute('data-site-nav-active') !== '1') setPill(a, false, false);
-        });
+        const section = a.hash.slice(1);
+        const label = dockLabels[section];
+        if (label) {
+          a.setAttribute('aria-label', label);
+          if (a.closest('nav[data-framer-name="Desktop Shown"]')) {
+            const tooltip = document.createElement('span');
+            tooltip.setAttribute('data-site-dock-tooltip', '');
+            tooltip.setAttribute('aria-hidden', 'true');
+            tooltip.textContent = label;
+            a.append(tooltip);
+          }
+        }
         a.addEventListener('click', (e) => {
           const el = sectionOf(a.getAttribute('href'));
           if (!el) return;
@@ -1566,10 +1589,6 @@ const clickScript = `<script data-site-links="1">
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           const id = el.id;
           history.replaceState(null, '', '#' + id);
-          setActive(id, true);
-          // Keep More Links open when navigating via dock / tray icons (same bar).
-          // Keep clicked icon active while smooth-scroll settles (#stack wraps later sections).
-          lockUntil = Date.now() + 900;
         });
       }
       for (const nav of mobileNavs) {
@@ -1600,14 +1619,16 @@ const clickScript = `<script data-site-links="1">
           if (!nav.contains(t)) setExpanded(nav, false);
         }
       });
-      // Mobile + Desktop: Core Hidden when Social Links nears dock.
+      // Core hides the dock and blur when the Signature section is fully in view.
       // Recreate Framer spring FLIP (layout bottom ±40/±44px + compensating translateY).
       {
         const dockShell = document.querySelector('.framer-1bseqf8-container');
+        const blurBar = document.querySelector('.framer-vbS42');
+        const blurShell = document.querySelector('.framer-107yea0-container');
         const mobileNav = mobileNavs[0] || document.querySelector('nav.framer-SnlfX.framer-v-tn58k3, nav.framer-SnlfX.framer-v-y8gfhh');
         const desktopNav = document.querySelector('nav.framer-SnlfX[data-framer-name="Desktop Shown"], nav.framer-SnlfX[data-framer-name="Desktop Hidden"]')
           || document.querySelector('nav.framer-SnlfX.framer-v-1do0fo5, nav.framer-SnlfX.framer-v-1k9zstj');
-        const social = document.querySelector('#contact [data-framer-name="Social Links"]');
+        const signature = document.getElementById('signature');
         const mobileMq = window.matchMedia('(max-width: 809.98px)');
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         // Exact easing sampled from Core Mobile Hidden ↔ Shown (400ms).
@@ -1615,12 +1636,25 @@ const clickScript = `<script data-site-links="1">
         let hidden = false;
         let dockAnim = null;
         let dockLockUntil = 0;
+        let signatureVisible = false;
         const activeNav = () => (mobileMq.matches ? mobileNav : desktopNav);
         const flipY = () => (mobileMq.matches ? 40 : 44);
         const container = () => activeNav()?.querySelector('.framer-15hxf9g');
+        const applyBlurVariant = (off) => {
+          if (!(blurBar instanceof HTMLElement)) return;
+          blurBar.setAttribute('data-framer-name', off ? 'Hide' : 'Show');
+          blurBar.classList.remove(off ? 'framer-v-1vxuc98' : 'framer-v-8y06zx');
+          blurBar.classList.add(off ? 'framer-v-8y06zx' : 'framer-v-1vxuc98');
+          if (blurShell instanceof HTMLElement) {
+            blurShell.style.display = off ? 'none' : '';
+            blurShell.style.pointerEvents = 'none';
+          }
+        };
         const applyVariant = (hide) => {
           const nav = activeNav();
           if (!nav) return;
+          applyBlurVariant(hide);
+          nav.inert = hide;
           if (mobileMq.matches) {
             if (hide) {
               nav.setAttribute('data-framer-name', 'Mobile Hidden');
@@ -1643,6 +1677,7 @@ const clickScript = `<script data-site-links="1">
         };
         const settle = (el, hide) => {
           if (!(el instanceof HTMLElement)) return;
+          applyBlurVariant(hide);
           if (hide) {
             el.style.opacity = '0';
             el.style.filter = 'blur(5px)';
@@ -1663,6 +1698,7 @@ const clickScript = `<script data-site-links="1">
         };
         const resetNav = (nav, isMobile) => {
           if (!nav) return;
+          nav.inert = false;
           if (isMobile) {
             nav.setAttribute('data-framer-name', 'Mobile Shown');
             nav.classList.remove('framer-v-y8gfhh');
@@ -1695,7 +1731,6 @@ const clickScript = `<script data-site-links="1">
           if (reduceMotion.matches) {
             applyVariant(hide);
             settle(el, hide);
-            dockLockUntil = Date.now() + 120;
             return;
           }
           // Core: swap variant (bottom ±40/±44px) then spring-compensate with translateY.
@@ -1721,27 +1756,18 @@ const clickScript = `<script data-site-links="1">
           anim.finished.then(() => {
             if (dockAnim !== anim) return;
             settle(el, hide);
-            el.style.willChange = 'transform';
             dockAnim = null;
+            anim.cancel();
+            el.style.willChange = 'transform';
             dockLockUntil = Date.now() + 180;
+            // Re-evaluate after lock — rapid scroll can miss show/hide while animating.
+            window.setTimeout(sync, 200);
           }).catch(() => {
             if (dockAnim === anim) dockAnim = null;
+            window.setTimeout(sync, 50);
           });
         };
-        const sync = () => {
-          if (!social || !dockShell || !activeNav()) {
-            setDockHidden(false);
-            return;
-          }
-          // Hide before LinkedIn enters the dock band (~social top + 120).
-          // Wide hysteresis + anim lock stops hide/show thrash that steals scroll.
-          const sr = social.getBoundingClientRect();
-          const dr = dockShell.getBoundingClientRect();
-          const hideLine = dr.top - (mobileMq.matches ? 30 : 40);
-          const showLine = dr.top + (mobileMq.matches ? 100 : 120);
-          if (!hidden && sr.top < hideLine) setDockHidden(true);
-          else if (hidden && sr.top >= showLine) setDockHidden(false);
-        };
+        const sync = () => setDockHidden(signatureVisible);
         const onBreakpoint = () => {
           if (dockAnim) {
             try { dockAnim.cancel(); } catch {}
@@ -1753,26 +1779,15 @@ const clickScript = `<script data-site-links="1">
           hidden = false;
           sync();
         };
-        window.addEventListener('scroll', sync, { passive: true });
-        window.addEventListener('resize', sync, { passive: true });
-        mobileMq.addEventListener('change', onBreakpoint);
-        sync();
-      }
-      const spy = () => {
-        if (Date.now() < lockUntil) return;
-        // Tight top marker — #stack contains ventures/writing/personal/contact.
-        const marker = window.scrollY + 96;
-        let current = dockLinks[0] ? (dockLinks[0].getAttribute('href') || '').split('#').pop() : '';
-        for (const a of dockLinks) {
-          const el = sectionOf(a.getAttribute('href'));
-          if (!el) continue;
-          const top = el.getBoundingClientRect().top + window.scrollY;
-          if (top <= marker) current = el.id;
+        if (signature) {
+          const observer = new IntersectionObserver(([entry]) => {
+            signatureVisible = entry.isIntersecting && entry.intersectionRatio >= 1;
+            sync();
+          }, { threshold: 1 });
+          observer.observe(signature);
         }
-        if (current) setActive(current, true);
-      };
-      window.addEventListener('scroll', spy, { passive: true });
-      spy();
+        mobileMq.addEventListener('change', onBreakpoint);
+      }
     }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
@@ -1820,6 +1835,22 @@ html = html.replaceAll(
   '--extracted-r6o4lv:var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d, rgb(126, 126, 126))',
   '--extracted-r6o4lv:#121212',
 )
+
+// Signature: Core scribble → filled cursive "Chin" (Dancing Script path).
+{
+  const chinPath = readFileSync(join(root, 'assets', 'signature-chin-path.txt'), 'utf8').trim()
+  const chinPathEl =
+    `<path d="${chinPath}" fill="var(--token-58507be5-8cf3-41b5-819b-33db1dcdd00c, rgb(18, 18, 18))" stroke="none" fill-rule="nonzero"/>`
+  const next = html.replace(
+    /(<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="100%" height="100%" viewBox="0 0 143 108">)\s*<path\b[^>]*>/,
+    `$1${chinPathEl}`,
+  )
+  if (next === html) {
+    console.warn('[patch] signature path not replaced')
+  } else {
+    html = next
+  }
+}
 
 mkdirSync(outDir, { recursive: true })
 writeFileSync(outFile, html)
