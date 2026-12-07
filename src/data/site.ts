@@ -23,8 +23,9 @@ export const profile = {
   bioBefore: "Hey, I'm Chin a software engineer at",
   bioAfter:
     'based in Ho Chi Minh City where I spend my time shipping web & mobile products end-to-end.',
+  /** PERSONAL blurb — side projects + freelance, not a resume dump. */
   personal:
-    'In my spare time, I open-source NestJS references and ship small Next.js experiments.',
+    'Outside Groove I still build — mobile apps, browser extensions, and personal web apps, plus freelance when the brief fits. I also keep NestJS references open-source.',
 }
 
 export const experience = [
@@ -104,59 +105,67 @@ export const stack = [
   { label: 'GitHub', icon: 'github', href: 'https://github.com/chnirt' },
 ] as const
 
+/** VENTURES — client products from resume (Groove delivery). */
 export const ventures = [
   {
     name: 'Moorr',
-    desc: 'Lifestyle by Design · moorr.com.au',
+    desc: 'Money, Property & Lifestyle · moorr.com.au',
     href: 'https://www.moorr.com.au/',
     mark: 'M',
     color: '#111111',
+    favicon: 'moorr',
   },
   {
-    name: 'ChinChin Booth',
-    desc: 'Free online photo booth',
-    href: 'https://chinchinbooth.online/',
-    mark: 'C',
-    color: '#e11d48',
-  },
-  {
-    name: 'listenw.me',
-    desc: 'YouTube · SoundCloud · TikTok player',
-    href: 'https://listenw.me/',
-    mark: 'L',
+    name: 'Market Plus',
+    desc: 'Analytics & marketplace · marketbaseplus.com',
+    href: 'https://www.marketbaseplus.com/',
+    mark: 'P',
     color: '#2563eb',
+    favicon: 'marketplus',
+  },
+  {
+    name: 'GHomeHR',
+    desc: 'HR platform · ghomehr.groovetechnology.com',
+    href: 'https://ghomehr.groovetechnology.com/',
+    mark: 'G',
+    color: '#111111',
+    favicon: 'groove',
   },
 ] as const
 
+/**
+ * WRITING — 5 Core slots. Prefer real links (OSS guides / shipped product).
+ * Order matches Core rows top → bottom.
+ */
 export const posts = [
   {
-    date: '27/05/25',
-    title: 'E2EE with Next.js — AES + RSA',
-    href: 'https://www.linkedin.com/in/chnirt',
-    mins: '3 m',
+    date: '07/09/19',
+    title: 'NestJS GraphQL best-practice · 1.3k★',
+    href: 'https://github.com/chnirt/nestjs-graphql-best-practice',
+    mins: '15 m',
   },
   {
-    date: '01/04/25',
-    title: 'chinchinbooth — Next.js photo booth',
+    date: '06/11/19',
+    title: 'NestJS REST best-practice · 267★',
+    href: 'https://github.com/chnirt/nestjs-restful-best-practice',
+    mins: '10 m',
+  },
+  {
+    date: '15/01/20',
+    title: 'React Native best-practice · 62★',
+    href: 'https://github.com/chnirt/reactnative-best-practice',
+    mins: '10 m',
+  },
+  {
+    date: '16/03/25',
+    title: 'ChinChin Booth — free online photo booth',
     href: 'https://chinchinbooth.online/',
     mins: '2 m',
   },
   {
-    date: 'guide',
-    title: 'NestJS GraphQL best-practice walkthrough',
-    href: 'https://github.com/chnirt/nestjs-graphql-best-practice',
-    mins: '8 m',
-  },
-  {
-    date: 'guide',
-    title: 'NestJS REST best-practice',
-    href: 'https://github.com/chnirt/nestjs-restful-best-practice',
-    mins: '6 m',
-  },
-  {
     date: 'now',
     title: 'Open to remote roles',
-    href: 'https://github.com/chnirt',
+    href: 'https://www.linkedin.com/in/chnirt',
     mins: '1 m',
   },
 ] as const
@@ -197,10 +206,39 @@ export const projects = [
   },
 ] as const
 
+/** PERSONAL highlight card (Core “now playing” slot) + photo strip. */
 export const personalHighlight = {
   title: 'cya-dist',
   subtitle: 'Clean Your Ads — public installs & rule packs',
-  note: 'Featured on GitHub',
+  note: 'Latest side project',
   href: 'https://github.com/chnirt/cya-dist',
   cta: 'View on GitHub',
+  cover: '/personal/cover.png',
+  caption: 'Side projects from HCMC',
+  moreLabel: 'See more on GitHub',
+  moreHref: 'https://github.com/chnirt',
 }
+
+/** Portrait tiles — replace Core Leica stock. */
+export const personalPhotos = [
+  {
+    src: '/personal/chin.jpg',
+    coreId: 'VYj2at57uppolmNLt5PN7Szcws',
+    alt: 'Chin Trịnh',
+  },
+  {
+    src: '/personal/cya-dist.png',
+    coreId: 'ULW0uwiLT6byIUaEEBrZdmsNM',
+    alt: 'cya-dist side project',
+  },
+  {
+    src: '/personal/booth.png',
+    coreId: 'pEwg1gLjsd5OZWACs9rZLah884s',
+    alt: 'ChinChin Booth experiment',
+  },
+  {
+    src: '/personal/listenw.png',
+    coreId: 'DzrtjhyB0iGiRvl4hYTIslk',
+    alt: 'listenw.me experiment',
+  },
+] as const

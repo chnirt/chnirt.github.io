@@ -15,7 +15,8 @@ const targets = [
   {
     id: 'groove',
     urls: [
-      'https://cdn.groovetechnology.com/wp-content/themes/zikzag/img/Home/groove-technology-video-logo.png',
+      'https://media.licdn.com/dms/image/v2/D560BAQHatjrtKKxPeg/company-logo_200_200/company-logo_200_200/0/1729849707459/groove_technology_logo?e=2147483647&v=beta&t=jvgbVxesKY29MSWrpNhnCUlxgkY6WqE1cE6fetckZTk',
+      'https://cdn.groovetechnology.com/wp-content/uploads/2021/04/Group-7.svg',
       'https://cdn.groovetechnology.com/wp-content/uploads/2020/07/favicon.png',
       'https://www.google.com/s2/favicons?domain=groovetechnology.com&sz=128',
     ],
@@ -33,6 +34,27 @@ const targets = [
     urls: [
       'https://media.licdn.com/dms/image/v2/C4E0BAQG-BnoCfX4ljg/company-logo_200_200/company-logo_200_200/0/1630630843733?e=2147483647&v=beta&t=E4uNyQsdL6GNTdfTQgNdyFRAAJfFFc00IMgfpPGXQe8',
       'https://www.google.com/s2/favicons?domain=urbanos.com&sz=128',
+    ],
+  },
+  {
+    id: 'moorr',
+    urls: [
+      'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5c/a2/eb/5ca2eba0-7a50-a54e-1826-5efcecc653ae/AppIcon-0-0-1x_U007emarketing-0-9-0-85-220.png/512x512bb.jpg',
+      'https://www.google.com/s2/favicons?domain=moorr.com.au&sz=128',
+    ],
+  },
+  {
+    id: 'marketplus',
+    urls: [
+      'https://www.google.com/s2/favicons?domain=marketbaseplus.com&sz=128',
+      'https://icons.duckduckgo.com/ip3/marketbaseplus.com.ico',
+    ],
+  },
+  {
+    id: 'ghomehr',
+    urls: [
+      'https://ghomehr.groovetechnology.com/favicon.ico',
+      'https://www.google.com/s2/favicons?domain=ghomehr.groovetechnology.com&sz=128',
     ],
   },
 ]

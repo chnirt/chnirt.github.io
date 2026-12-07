@@ -1,10 +1,11 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   EMAIL,
   experience,
   personalHighlight,
+  personalPhotos,
   posts,
   profile,
   projects,
@@ -114,11 +115,17 @@ const textPairs: [string, string][] = [
   ['Website Directory', v1.desc],
   ['Great Fonts', v2.name],
   ['Font Directory', v2.desc],
-  ['How to think like both a designer & engineer', p2?.title ?? p0.title],
-  ['UI Performance', p0.title],
-  ['How AI is changing my workflow', p1.title],
-  ['Design tokens 101', p3?.title ?? p2.title],
-  ['Hello world', p4?.title ?? 'Open to remote roles'],
+  // Writing (Core order top → bottom)
+  ['How to think like both a designer & engineer', p0.title],
+  ['UI Performance', p1.title],
+  ['How AI is changing my workflow', p2.title],
+  ['Design tokens 101', p3.title],
+  ['Hello world', p4.title],
+  ['21/02/25', p0.date],
+  ['16/02/25', p1.date],
+  ['12/02/25', p2.date],
+  ['11/01/25', p3.date],
+  ['01/01/25', p4.date],
   [
     'In my spare time, I enjoy listening to music and taking photos with my Leica M6',
     profile.personal,
@@ -127,8 +134,12 @@ const textPairs: [string, string][] = [
   ['Pascal Schumacher, Echo Collective', personalHighlight.subtitle],
   ['Most replayed this month', personalHighlight.note],
   ['Listen on Spotify', personalHighlight.cta],
-  ['Shot with Leica M6', `Shipped from ${profile.location}`],
-  ['See more on IG', 'See more on GitHub'],
+  ['Shot with Leica M6', personalHighlight.caption],
+  ['See more on IG', personalHighlight.moreLabel],
+  ['Vintage Car Under Palm Trees', personalPhotos[0].alt],
+  ['Coastal Scene with Boats', personalPhotos[1].alt],
+  ['Outdoor Café Seating in a Sunlit Alley', personalPhotos[2].alt],
+  ['Urban Street Fashion Portrait', personalPhotos[3].alt],
   // company / experience labels (after longer Wait phrases)
   ['Wait', exp0.at],
   ['Omega', exp1.at],
@@ -145,6 +156,23 @@ const hrefPairs: [string, string][] = [
   ],
   ['https://x.com/justinmfarrugia', profile.x],
   ['mailto:hi@jacobvos.com', `mailto:${EMAIL}`],
+  ['./writing/how-to-think-like-both-a-designer-engineer', p0.href],
+  ['./writing/ui-performance', p1.href],
+  ['./writing/how-ai-is-changing-my-workflow', p2.href],
+  ['./writing/design-tokens-101', p3.href],
+  ['./writing/hello-world', p4.href],
+  // Personal photos + highlight cover (Core Framer CDN → local)
+  [
+    'https://framerusercontent.com/images/tiF4jpJ5l6zEQ9TII0BCNHaQZs.png',
+    personalHighlight.cover,
+  ],
+  ...personalPhotos.map(
+    (p) =>
+      [
+        `https://framerusercontent.com/images/${p.coreId}.png`,
+        p.src,
+      ] as [string, string],
+  ),
 ]
 
 /** Exact href="..." rewrites for short Core contact bases. */
@@ -158,6 +186,18 @@ const attrPairs: [string, string][] = [
 ]
 
 let html = readFileSync(source, 'utf8')
+
+// Self-host Core fonts (Inter / Inter Variable / Geist Mono / Fragment Mono).
+{
+  const mapFile = join(root, 'assets', 'fonts', 'map.json')
+  if (existsSync(mapFile)) {
+    const map = JSON.parse(readFileSync(mapFile, 'utf8')) as Record<string, string>
+    // Longest URLs first so query-less bases don't partially clobber.
+    for (const [from, to] of Object.entries(map).sort((a, b) => b[0].length - a[0].length)) {
+      html = html.split(from).join(to)
+    }
+  }
+}
 
 // Portugal flag sprite → Vietnam flag (same symbol id / viewBox).
 const portugalFlag = html.match(
@@ -187,6 +227,70 @@ for (const [id, src, bg] of companyMarks) {
     .join(img)
 }
 
+// Venture list marks (Core Framer CDN → resume product favicons).
+const ventureMarkUrls = [
+  'https://framerusercontent.com/images/a3ayOXUIZ1w7qnSSmM8XrmLXE6Q.png?width=160&height=160',
+  'https://framerusercontent.com/images/OpL4523kGk2RWhOI0ZHyqfWKA.svg?width=40&height=40',
+  'https://framerusercontent.com/images/SBsM1kgGY1H5hq4xxjYvHFjM3f4.png?width=160&height=160',
+]
+for (let i = 0; i < ventureMarkUrls.length; i++) {
+  const url = ventureMarkUrls[i]
+  const src = faviconDataUri(ventures[i].favicon)
+  html = html.split(url).join(src)
+  html = html.split(url.replaceAll('&', '&amp;')).join(src)
+}
+
+// Personal caption icons: Core Leica + Instagram → code + GitHub.
+{
+  const maskUri = (svg: string) =>
+    `data:image/svg+xml,${encodeURIComponent(svg)}`
+  // Filled shapes — CSS masks need solid alpha (strokes render too thin).
+  const codeSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="black" d="M8.7 5.3a1 1 0 0 1 0 1.4L4.4 11l4.3 4.3a1 1 0 1 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0zm6.6 0a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4z"/></svg>'
+  const githubSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.7 7.7 0 018 3.58c.68 0 1.36.09 2 .26 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
+  const swapDataUri = (snippet: string, svg: string) => {
+    let from = 0
+    while (true) {
+      const hit = html.indexOf(snippet, from)
+      if (hit < 0) break
+      const urlStart = html.lastIndexOf('url("', hit)
+      if (urlStart < 0 || hit - urlStart > 5000) {
+        from = hit + 1
+        continue
+      }
+      let i = urlStart + 5
+      while (i < html.length) {
+        if (html[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (html[i] === '"') break
+        i += 1
+      }
+      // Consume closing `"`, and the following `)` from url("…").
+      let end = html[i] === '"' ? i + 1 : i
+      if (html[end] === ')') end += 1
+      html =
+        html.slice(0, urlStart) + `url("${maskUri(svg)}")` + html.slice(end)
+      from = urlStart + 32
+    }
+  }
+  // Unique Core payloads (escaped + raw variants)
+  swapDataUri('viewBox=\\"0 0 29 15\\"', codeSvg)
+  swapDataUri('viewBox="0 0 29 15"', codeSvg)
+  swapDataUri('15.948 4.722', githubSvg)
+  swapDataUri('15.94 4.051 15.814 3.386', githubSvg)
+  // cya-dist "View on GitHub" — Core still ships Instagram arcs + fill:var() (invisible in masks)
+  swapDataUri('OcLL54AYR', githubSvg)
+  swapDataUri('11.669 11.538', githubSvg)
+  if (!html.includes('data-site-personal-icons="1"')) {
+    html = html.replace(
+      '</head>',
+      `<style data-site-personal-icons="1">#personal .framer-xcmnfe,#personal .framer-gaq2qa,#personal .framer-XtAYF{width:16px!important;height:16px!important;opacity:.7;flex:none;background-color:var(--token-dc84b68b-ddd2-4ed0-8ba9-2bfc3673668d,#7e7e7e)}</style></head>`,
+    )
+  }
+}
 
 // STACK: curated static row (desktop + mobile ticker slots).
 {
@@ -231,6 +335,25 @@ for (const [from, to] of textPairs) {
     i += 1
     return i <= 2 ? exp0.when : exp1.when
   })
+}
+
+// Writing read times: Core ships "0 m" for every row (desktop + mobile duplicates).
+{
+  const mins = posts.map((p) => p.mins)
+  let i = 0
+  const writingStart = html.indexOf('id="writing"')
+  const writingEnd = html.indexOf('data-framer-name="Personal"', writingStart)
+  if (writingStart >= 0 && writingEnd > writingStart) {
+    const head = html.slice(0, writingStart)
+    let mid = html.slice(writingStart, writingEnd)
+    const tail = html.slice(writingEnd)
+    mid = mid.replaceAll('>0 m<', () => {
+      const m = mins[i % mins.length]
+      i += 1
+      return `>${m}<`
+    })
+    html = head + mid + tail
+  }
 }
 
 // Wire testimonial names to LinkedIn profiles (e.g. Lộc Lê → lnqdloc).
@@ -640,6 +763,12 @@ const clickScript = `<script data-site-links="1">
       };
 
       cards.forEach((card, i) => {
+        // Hover expands (desktop); click still opens LinkedIn when already active,
+        // and expands on tap for touch devices.
+        card.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'touch') return;
+          if (i !== current) setActive(i, true);
+        });
         card.addEventListener('click', (e) => {
           const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
           if (link) {

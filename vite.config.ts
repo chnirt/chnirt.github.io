@@ -8,6 +8,8 @@ const root = dirname(fileURLToPath(import.meta.url))
 const patched = resolve(root, 'patched/index.html')
 const workDir = resolve(root, 'assets/work')
 const testimonialsDir = resolve(root, 'assets/testimonials')
+const personalDir = resolve(root, 'assets/personal')
+const fontsDir = resolve(root, 'assets/fonts')
 const avatarFile = resolve(root, 'assets/avatar.jpg')
 
 function patchCore() {
@@ -64,6 +66,32 @@ function coreFromSitesPlugin(): Plugin {
           return
         }
 
+        if (raw.startsWith('/personal/')) {
+          const name = decodeURIComponent(raw.slice('/personal/'.length))
+          if (!name || name.includes('..') || name.includes('/')) {
+            res.statusCode = 400
+            res.end('bad path')
+            return
+          }
+          const file = join(personalDir, name)
+          const type = name.endsWith('.png') ? 'image/png' : 'image/jpeg'
+          serveAsset(file, type, res)
+          return
+        }
+
+        if (raw.startsWith('/fonts/')) {
+          const name = decodeURIComponent(raw.slice('/fonts/'.length))
+          if (!name || name.includes('..') || name.includes('/')) {
+            res.statusCode = 400
+            res.end('bad path')
+            return
+          }
+          const file = join(fontsDir, name)
+          const type = name.endsWith('.woff') ? 'font/woff' : 'font/woff2'
+          serveAsset(file, type, res)
+          return
+        }
+
         if (!raw.startsWith('/work/')) {
           next()
           return
@@ -99,7 +127,8 @@ function coreFromSitesPlugin(): Plugin {
         file.includes('sites/index.html') ||
         file.includes('assets/work') ||
         file.includes('assets/avatar') ||
-        file.includes('assets/testimonials')
+        file.includes('assets/testimonials') ||
+        file.includes('assets/personal')
       ) {
         patchCore()
         server.ws.send({ type: 'full-reload' })
