@@ -522,6 +522,12 @@ textarea {
   gap: 10px;
 }
 
+.contact-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .contact-form input,
 .contact-form textarea {
   width: 100%;
@@ -538,14 +544,31 @@ textarea {
   outline-offset: 1px;
 }
 
+.contact-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .contact-form button {
-  justify-self: start;
   border: 0;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  padding: 10px 16px;
+  background: var(--soft);
+  color: var(--ink);
+  padding: 6px 12px;
   cursor: pointer;
+}
+
+.contact-form__hint {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+@media (max-width: 520px) {
+  .contact-form__row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .social a {

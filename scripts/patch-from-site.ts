@@ -563,6 +563,14 @@ nav.framer-SnlfX[data-framer-name="Desktop Hidden"] .framer-15hxf9g *,
 .framer-1bseqf8-container:has(nav[data-framer-name="Desktop Hidden"]) {
   pointer-events: none !important;
 }
+/* Message field: don't trap page wheel when content fits */
+#contact textarea.framer-form-input {
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+}
+#contact textarea.framer-form-input:focus {
+  overflow-y: auto;
+}
 [data-framer-appear-id] {
   opacity: 1 !important;
   transform: none !important;
@@ -808,6 +816,51 @@ const clickScript = `<script data-site-links="1">
   const grooveImg = ${JSON.stringify(faviconDataUri(profile.company.favicon))};
   const open = (href) => { if (href) window.open(href, '_blank', 'noopener'); };
   const hasFramer = () => !!document.querySelector('script[data-framer-bundle="main"]');
+  /** Contact form → mailto (Framer Forms unavailable without script_main). Enter sends; Shift+Enter newline. */
+  const wireContactForm = (email) => {
+    const form = document.querySelector('#contact form.framer-cvu6ig, #contact form');
+    if (!(form instanceof HTMLFormElement) || form.dataset.siteContactBound === '1') return;
+    form.dataset.siteContactBound = '1';
+    const valueOf = (name) => {
+      const el = form.elements.namedItem(name);
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el.value.trim();
+      return '';
+    };
+    const send = () => {
+      const name = valueOf('Name') || valueOf('name');
+      const from = valueOf('Email') || valueOf('email');
+      const message = valueOf('Message') || valueOf('message');
+      if (!message) {
+        const msg = form.querySelector('textarea[name="Message"], textarea[name="message"], textarea');
+        if (msg instanceof HTMLTextAreaElement) msg.focus();
+        return false;
+      }
+      const subject = encodeURIComponent(name ? 'Portfolio ping from ' + name : 'Portfolio ping');
+      const body = encodeURIComponent(
+        message + (name || from ? '\\n\\n— ' + [name, from ? '<' + from + '>' : ''].filter(Boolean).join(' ') : ''),
+      );
+      window.location.href = 'mailto:' + email + '?subject=' + subject + '&body=' + body;
+      return true;
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      send();
+    });
+    form.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const target = event.target;
+      if (target instanceof HTMLTextAreaElement) {
+        if (event.shiftKey) return; // newline
+        event.preventDefault();
+        send();
+        return;
+      }
+      if (target instanceof HTMLInputElement) {
+        event.preventDefault();
+        send();
+      }
+    });
+  };
   const replaceAttr = (attr, from, to) => {
     document.querySelectorAll('[' + attr + ']').forEach((el) => {
       const v = el.getAttribute(attr);
@@ -947,6 +1000,7 @@ const clickScript = `<script data-site-links="1">
       const hintRow = document.querySelector('.framer-yc7htj');
       hintRow?.addEventListener('click', () => { void copyEmail(); });
       if (hintRow) hintRow.style.cursor = 'pointer';
+      wireContactForm(email);
       return;
     }
     // STACK mobile ticker — mirrors Core "Logos w/Ticker" (~30.6px/s, ×3 clones, sites/ untouched).
@@ -1409,6 +1463,9 @@ const clickScript = `<script data-site-links="1">
     hintRow?.addEventListener('click', () => { void copyEmail(); });
     if (hintRow) hintRow.style.cursor = 'pointer';
 
+    // Contact: Send message / ↵ Enter → mailto (Shift+Enter keeps newline in Message).
+    wireContactForm(email);
+
     // Bottom dock: Core .hover pill spring (script_main off) + smooth scroll + active + Expand.
     {
       const dockLinks = [...document.querySelectorAll('nav.framer-SnlfX a.framer-XGCiz[href*="#"]')];
@@ -1557,6 +1614,7 @@ const clickScript = `<script data-site-links="1">
         const spring = 'linear(0 0%, 0.0275 2.56%, 0.0958 5.13%, 0.1878 7.69%, 0.2906 10.26%, 0.3953 12.82%, 0.496 15.38%, 0.5887 17.95%, 0.6714 20.51%, 0.7432 23.08%, 0.8041 25.64%, 0.8545 28.21%, 0.8955 30.77%, 0.9281 33.33%, 0.9534 35.9%, 0.9726 38.46%, 0.9867 41.03%, 0.9968 43.59%, 1.0037 46.15%, 1.008 48.72%, 1.0105 51.28%, 1.0116 53.85%, 1.0117 56.41%, 1.0112 58.97%, 1.0103 61.54%, 1.0091 64.1%, 1.0079 66.67%, 1.0067 69.23%, 1.0055 71.79%, 1.0045 74.36%, 1.0036 76.92%, 1.0028 79.49%, 1.0021 82.05%, 1.0015 84.62%, 1.0011 87.18%, 1.0007 89.74%, 1.0005 92.31%, 1 94.87%, 1 100%)';
         let hidden = false;
         let dockAnim = null;
+        let dockLockUntil = 0;
         const activeNav = () => (mobileMq.matches ? mobileNav : desktopNav);
         const flipY = () => (mobileMq.matches ? 40 : 44);
         const container = () => activeNav()?.querySelector('.framer-15hxf9g');
@@ -1619,16 +1677,14 @@ const clickScript = `<script data-site-links="1">
         const setDockHidden = (hide) => {
           const nav = activeNav();
           if (hide === hidden || !nav) return;
+          // Never reverse mid-spring — cancel/restart thrash eats trackpad scroll.
+          if (dockAnim || Date.now() < dockLockUntil) return;
           hidden = hide;
           const el = container();
           const dy = flipY();
           if (!(el instanceof HTMLElement)) {
             applyVariant(hide);
             return;
-          }
-          if (dockAnim) {
-            try { dockAnim.cancel(); } catch {}
-            dockAnim = null;
           }
           if (hide) {
             setExpanded(nav, false);
@@ -1639,6 +1695,7 @@ const clickScript = `<script data-site-links="1">
           if (reduceMotion.matches) {
             applyVariant(hide);
             settle(el, hide);
+            dockLockUntil = Date.now() + 120;
             return;
           }
           // Core: swap variant (bottom ±40/±44px) then spring-compensate with translateY.
@@ -1666,27 +1723,31 @@ const clickScript = `<script data-site-links="1">
             settle(el, hide);
             el.style.willChange = 'transform';
             dockAnim = null;
-          }).catch(() => {});
+            dockLockUntil = Date.now() + 180;
+          }).catch(() => {
+            if (dockAnim === anim) dockAnim = null;
+          });
         };
         const sync = () => {
           if (!social || !dockShell || !activeNav()) {
             setDockHidden(false);
             return;
           }
-          // Core: mobile ~dockTop-110; desktop ~dockTop-120 (1280×900).
-          // Hysteresis avoids hide↔show thrash that feels like scroll getting stuck.
+          // Hide before LinkedIn enters the dock band (~social top + 120).
+          // Wide hysteresis + anim lock stops hide/show thrash that steals scroll.
           const sr = social.getBoundingClientRect();
           const dr = dockShell.getBoundingClientRect();
-          const hideOffset = mobileMq.matches ? 110 : 120;
-          const showOffset = hideOffset - 56;
-          if (!hidden && sr.top < dr.top - hideOffset) setDockHidden(true);
-          else if (hidden && sr.top >= dr.top - showOffset) setDockHidden(false);
+          const hideLine = dr.top - (mobileMq.matches ? 30 : 40);
+          const showLine = dr.top + (mobileMq.matches ? 100 : 120);
+          if (!hidden && sr.top < hideLine) setDockHidden(true);
+          else if (hidden && sr.top >= showLine) setDockHidden(false);
         };
         const onBreakpoint = () => {
           if (dockAnim) {
             try { dockAnim.cancel(); } catch {}
             dockAnim = null;
           }
+          dockLockUntil = 0;
           resetNav(mobileNav, true);
           resetNav(desktopNav, false);
           hidden = false;
