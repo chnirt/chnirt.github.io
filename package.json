@@ -1,0 +1,30 @@
+{
+  "name": "chnirt.github.io",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "favicons": "node scripts/fetch-favicons.mjs",
+    "patch": "node --experimental-strip-types --no-warnings scripts/patch-from-site.ts",
+    "dev": "vite --host 127.0.0.1 --port 5200",
+    "build": "npm run patch && rm -rf dist && mkdir -p dist/work && cp patched/index.html dist/index.html && cp assets/avatar.jpg dist/avatar.jpg && cp -R assets/work/. dist/work/ && (cp patched/robots.txt dist/robots.txt 2>/dev/null || true)",
+    "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist",
+    "deploy": "npm run build && gh-pages -d dist",
+    "sites": "python3 -m http.server 5180 --bind 127.0.0.1 --directory sites"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "gh-pages": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "tsx": "^4.23.15",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
