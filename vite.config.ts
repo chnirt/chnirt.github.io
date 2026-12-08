@@ -140,7 +140,6 @@ function coreFromSitesPlugin(): Plugin {
 export default defineConfig({
   plugins: [coreFromSitesPlugin()],
   base: '/',
-  publicDir: false,
   appType: 'custom',
   server: {
     host: '127.0.0.1',

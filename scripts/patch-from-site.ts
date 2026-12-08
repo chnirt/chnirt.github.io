@@ -21,6 +21,7 @@ const outDir = join(root, 'patched')
 const outFile = join(outDir, 'index.html')
 
 const SITE_URL = 'https://chnirt.github.io/'
+const SHARE_IMAGE = new URL('/site-media/share-preview.jpg', SITE_URL).href
 const OLD_AVATAR = 'https://framerusercontent.com/images/HlR3damh8kKyI7i14lkzWGxts.png'
 
 function faviconDataUri(name: string) {
@@ -201,6 +202,21 @@ const attrPairs: [string, string][] = [
 let html = readFileSync(source, 'utf8')
   .replace(/(<link rel="canonical" href=")[^"]+"/, `$1${SITE_URL}"`)
   .replace(/(<meta property="og:url" content=")[^"]+"/, `$1${SITE_URL}"`)
+  .replace(/<link [^>]*rel="icon"[^>]*>/g, '')
+  .replace(/<meta property="og:image" content="[^"]+">/, [
+    `<meta property="og:image" content="${SHARE_IMAGE}">`,
+    '<meta property="og:image:type" content="image/jpeg">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="Chin Trịnh — Software Engineer, with portrait">',
+  ].join(''))
+  .replace(/(<meta name="twitter:image" content=")[^"]+"/, `$1${SHARE_IMAGE}"`)
+  .replace('</head>', [
+    '<link rel="icon" type="image/png" sizes="192x192" href="/site-media/icon-192.png">',
+    '<link rel="apple-touch-icon" sizes="180x180" href="/site-media/apple-touch-icon.png">',
+    '<link rel="manifest" href="/site-media/manifest.webmanifest">',
+    '</head>',
+  ].join(''))
 
 // Self-host Core fonts (Inter / Inter Variable / Geist Mono / Fragment Mono).
 {
