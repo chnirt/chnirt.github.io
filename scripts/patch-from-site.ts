@@ -20,6 +20,7 @@ const source = join(root, 'sites', 'index.html')
 const outDir = join(root, 'patched')
 const outFile = join(outDir, 'index.html')
 
+const SITE_URL = 'https://chnirt.github.io/'
 const OLD_AVATAR = 'https://framerusercontent.com/images/HlR3damh8kKyI7i14lkzWGxts.png'
 
 function faviconDataUri(name: string) {
@@ -198,6 +199,8 @@ const attrPairs: [string, string][] = [
 ]
 
 let html = readFileSync(source, 'utf8')
+  .replace(/(<link rel="canonical" href=")[^"]+"/, `$1${SITE_URL}"`)
+  .replace(/(<meta property="og:url" content=")[^"]+"/, `$1${SITE_URL}"`)
 
 // Self-host Core fonts (Inter / Inter Variable / Geist Mono / Fragment Mono).
 {
@@ -1871,10 +1874,6 @@ for (const item of testimonials) {
   copyFileSync(join(root, 'assets', 'testimonials', file), join(testimonialsOut, file))
 }
 
-try {
-  copyFileSync(join(root, 'sites', 'core.framer.media', 'robots.txt'), join(outDir, 'robots.txt'))
-} catch {
-  // optional
-}
+writeFileSync(join(outDir, 'robots.txt'), 'User-agent: *\nAllow: /\n')
 
 console.log(`[patch] Core HTML + site.ts → ${outFile}`)
